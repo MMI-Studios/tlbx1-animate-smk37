@@ -7,6 +7,11 @@
 #pragma once
 #include <stdint.h>
 
+/* Consecutive identical frames before a contact change is accepted; also the
+ * offset added to a press duration. Stock: 10 frames. */
+#ifndef SMK37_KEYSCAN_DEBOUNCE
+#define SMK37_KEYSCAN_DEBOUNCE 10u
+#endif
 typedef struct {
     uint32_t elapsed, held_duration;
     uint8_t candidate, accepted, repeats;
@@ -28,15 +33,15 @@ static inline int smk37_keyscan_tick(smk37_keyscan_t *s, unsigned raw,
         s->repeats = 0;
     } else if (raw == s->accepted) {
         s->repeats = 0;
-    } else if (++s->repeats >= 10) {
+    } else if (++s->repeats >= SMK37_KEYSCAN_DEBOUNCE) {
         s->repeats = 0;
         if (raw == 2) {
             s->elapsed = 0;
             s->held_duration = 0;
         } else if (s->accepted == 0 || s->accepted == 2) {
             if (raw) {
-                s->elapsed = 10;
-                if (raw == 3) s->held_duration = 10;
+                s->elapsed = SMK37_KEYSCAN_DEBOUNCE;
+                if (raw == 3) s->held_duration = SMK37_KEYSCAN_DEBOUNCE;
             }
         } else if (s->accepted == 3) {
             s->elapsed = 0;

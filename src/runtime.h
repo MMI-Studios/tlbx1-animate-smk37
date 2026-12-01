@@ -9,7 +9,8 @@ void af_project_restore_prepare(void);
 void af_patch_restore_prepare(void);
 float af_base_vector(unsigned axis);
 void af_init(void);
-#define AF_DEFAULT_POLYPHONY 8u
+#define AF_DEFAULT_POLYPHONY 4u
+#define AF_MAX_POLYPHONY 8u
 /* AC_D_PARAM extras: 20 = bank wave of the slot (browsing assigns the slot its own
  * register), 21 = bank size (read-only). 0..19 are animate_parameter_id. */
 #define AF_PARAM_WAVE 20u

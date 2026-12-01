@@ -16,8 +16,10 @@ typedef struct {
  uint32_t masks[4],random_masks[4],lfo_masks[2],slot,octave;
  int32_t fx[8];
  uint32_t wave[4];      /* version 2: bank entry held by each wave register */
+ uint32_t filter_mode;  /* version 3: 0 per slot, 1 per voice */
 } patch_file;
 #define PATCH_V1_SIZE ((unsigned)offsetof(patch_file,wave))
+#define PATCH_V2_SIZE ((unsigned)offsetof(patch_file,filter_mode))
 _Static_assert(sizeof(patch_file)<=1024,"Patch must fit one storage record");
 static struct {unsigned revision,saved_revision,status,notice,selection,current,confirm,pending,slot,id,bytes,captured_revision,occupied,restoring;uint32_t default_retained;} patch;
 static union {uint32_t align;unsigned char bytes[1024];} patch_io;
@@ -51,7 +53,7 @@ int af_patch_save(unsigned slot){if(slot>=16||patch.pending)return 0;patch.selec
 void af_patch_cancel(void){if(!patch.pending){patch.confirm=0;patch.notice=0;}}
 unsigned af_patch_export(void *destination,unsigned capacity){
  if(!destination||capacity<sizeof(patch_file)||af_get(0,0,AC_D_GLOBAL,42)>0)return 0;
- patch_file p;memset(&p,0,sizeof p);p.magic=0x50544e41;p.version=2;p.size=sizeof p;for(unsigned r=0;r<4;r++)p.wave[r]=ab_wave_get(r);
+ patch_file p;memset(&p,0,sizeof p);p.magic=0x50544e41;p.version=3;p.size=sizeof p;for(unsigned r=0;r<4;r++)p.wave[r]=ab_wave_get(r);p.filter_mode=ab_filter_mode_get();
  aps_state*s=af_project_state();memcpy(p.base,s->base,sizeof p.base);memcpy(p.random_masks,s->mask,sizeof p.random_masks);
  for(unsigned i=0;i<14;i++)p.global[i]=af_get(0,0,AC_D_GLOBAL,patch_globals[i]);
  for(unsigned i=0;i<10;i++)p.level[i]=af_get(i,0,AC_D_LEVEL,0);
@@ -63,10 +65,11 @@ unsigned af_patch_export(void *destination,unsigned capacity){
 }
 /* Version 1 (original four waves) and version 2 (bank waves) are both accepted. */
 static int patch_read(const void *bytes,unsigned size,patch_file *p){
- if(!bytes||(size!=sizeof(patch_file)&&size!=PATCH_V1_SIZE))return 0;memset(p,0,sizeof *p);memcpy(p,bytes,size);
- unsigned version=size==sizeof(patch_file)?2u:1u;
+ if(!bytes||(size!=sizeof(patch_file)&&size!=PATCH_V2_SIZE&&size!=PATCH_V1_SIZE))return 0;memset(p,0,sizeof *p);memcpy(p,bytes,size);
+ unsigned version=size==sizeof(patch_file)?3u:size==PATCH_V2_SIZE?2u:1u;
  if(p->magic!=0x50544e41||p->version!=version||p->size!=size||p->checksum!=patch_hash(p,size))return 0;
  if(version==1)for(unsigned r=0;r<4;r++)p->wave[r]=r;
+ if(p->filter_mode>1)return 0;
  for(unsigned r=0;r<4;r++)if(p->wave[r]>=ab_wave_count())return 0;
  return 1;}
 int af_patch_validate(const void *bytes,unsigned size){
@@ -89,6 +92,7 @@ int af_patch_import(const void *bytes,unsigned size){
  if(!af_patch_validate(bytes,size))return 0;patch_file p;patch_read(bytes,size,&p);patch.restoring=1;
  af_patch_restore_prepare();af_set(0,0,AC_D_GLOBAL,19,0);af_wheel(0,0);af_wheel(1,0);af_set(0,0,AC_D_GLOBAL,20,p.global[7]);
  for(unsigned r=0;r<4;r++)ab_wave(r,p.wave[r]);
+ af_set(0,0,AC_D_GLOBAL,28,(float)p.filter_mode);
  for(unsigned s=0;s<4;s++){for(unsigned i=0;i<20;i++)af_set(0,s,AC_D_PARAM,i,p.base[s][i]);ab_slot_parameter_mask_set(s,p.masks[s]);af_project_state()->mask[s]=p.random_masks[s];}
  for(unsigned i=0;i<14;i++)if(i!=4&&i!=5&&i!=6&&i!=7)af_set(0,0,AC_D_GLOBAL,patch_globals[i],p.global[i]);
  if(p.global[4])af_set(0,0,AC_D_GLOBAL,17,1);else af_set(0,0,AC_D_GLOBAL,18,p.global[5]);

@@ -42,11 +42,22 @@ typedef struct {
 } ak_slot_t;
 typedef struct {
     ak_slot_t slot[4];
+    ak_slot_t vf;                         /* per-voice filter (slot A's settings) */
+    animate_slot_voice_t *vstate[3];      /* filter state: mono/left/right correction */
+    float *vfstate[3];
     vmod_t mod;
     uint32_t n;
     int32_t vel;
-    uint8_t pan;
+    uint8_t pan, vfilter;
 } ak_voice_job_t;
+/* A slot whose gain stays below this for a whole block (about -72 dB) is not
+ * rendered; its oscillator and envelope still advance. */
+#define AK_GAIN_FLOOR 8
+/* 0: each slot filters itself (original). 1: the four slots are mixed, then one
+ * filter per voice uses slot A's filter settings (Prophet/Shrub style, cheaper). */
+static uint8_t ak_filter_mode;
+int ab_filter_mode(unsigned mode) { if (mode > 1) return 0; ak_filter_mode = (uint8_t)mode; return 1; }
+unsigned ab_filter_mode_get(void) { return ak_filter_mode; }
 #include "../generated/wave_bank.h"
 /* Four SRAM wave registers. A slot's SOURCE (0..3) picks a register; each
  * register holds frame 0 of any bank entry. Entries 0..3 are the original
@@ -77,6 +88,7 @@ static void ak_load(unsigned reg, unsigned entry)
 static void ak_tables_init(void)
 {
     for (unsigned r = 0; r < 4; r++) ak_load(r, r);
+    ak_filter_mode = 0;
     ak_tables_ready = 1;
 }
 int ab_wave(unsigned reg, unsigned entry)
@@ -126,7 +138,7 @@ static ANIMATE_HOT void ak_prepare(track_t *t, voice_t *v, uint32_t n, const vmo
 {
     unsigned vi = (unsigned)(v - t->v);
     animate_part_t *part = animate_part((uint32_t)(t - trk));
-    j->n = 0; j->pan = 0;
+    j->n = 0; j->pan = 0; j->vfilter = 0;
     if (!part || !n || n > CTL) return;
     animate_config_t *c = animate_config_of(t);
     animate_motion_t *motion = &animate_motion[(uint32_t)(t - trk) % NPART];
@@ -246,7 +258,7 @@ static ANIMATE_HOT void ak_prepare(track_t *t, voice_t *v, uint32_t n, const vmo
         s->gain = g0 << 16; s->dgain = (int32_t)(((int64_t)(g1 - g0) << 16) / (int32_t)n);
         s->pan = (masks & (1u << 4)) ? clamp((int32_t)(vals[4] * 32767.f), -32767, 32767) : 0;
         if (s->pan) j->pan = 1;
-        s->active = (g0 || g1) && !(st->stage == 3 && e == 0);
+        s->active = (g0 > AK_GAIN_FLOOR || g1 > AK_GAIN_FLOOR) && !(st->stage == 3 && e == 0);
         /* Filter: the same choice as before for this slot's parameters. */
         s->filter = AK_FILTER_NONE;
         if (!(bridge_masks[q] & (1u << 20))) {
@@ -260,6 +272,13 @@ static ANIMATE_HOT void ak_prepare(track_t *t, voice_t *v, uint32_t n, const vmo
                 bridge_filter_coefficients(&s->tsvf, q, p[AN_CUT - 1] << 8, p[AN_RES - 1]);
             }
         }
+    }
+    if (ak_filter_mode == 1) {
+        /* One filter for the whole voice: slot A's choice, applied after mixing. */
+        j->vf = j->slot[0];
+        j->vfilter = j->vf.filter;
+        for (unsigned q = 0; q < 4; q++) j->slot[q].filter = AK_FILTER_NONE;
+        for (unsigned k = 0; k < 3; k++) { j->vstate[k] = &part->slot[vi][k]; j->vfstate[k] = bridge_filter[vi][k]; }
     }
 }
 static ANIMATE_HOT void ak_filter(ak_slot_t *s, int32_t *x, uint32_t n)
@@ -379,6 +398,18 @@ static ANIMATE_HOT void ak_run(ak_voice_job_t *j, int32_t *out, int32_t *pan_l, 
     int32_t acc[CTL], pl[CTL], pr[CTL];
     for (uint32_t i = 0; i < n; i++) acc[i] = pl[i] = pr[i] = 0;
     for (unsigned q = 0; q < 4; q++) ak_slot_run(&j->slot[q], n, acc, pl, pr);
+    if (j->vfilter) {
+        /* The voice sum can reach four slots' range: filter at a quarter scale. The
+         * pan corrections are linear in the same sum, so they get the same filter. */
+        int32_t *bufs[3] = { acc, pl, pr };
+        for (unsigned k = 0; k < (j->pan ? 3u : 1u); k++) {
+            int32_t *b = bufs[k];
+            j->vf.state = j->vstate[k]; j->vf.fstate = j->vfstate[k];
+            for (uint32_t i = 0; i < n; i++) b[i] >>= 2;
+            ak_filter(&j->vf, b, n);
+            for (uint32_t i = 0; i < n; i++) b[i] <<= 2;
+        }
+    }
     int32_t vel = j->vel;
     for (uint32_t i = 0; i < n; i++) out[i] += voice_amp(mulq15(acc[i], vel), &j->mod, i) * 2;
     if (j->pan)

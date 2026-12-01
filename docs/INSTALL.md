@@ -1,5 +1,54 @@
 # Animate 982 installation candidate
 
+## Installed: quieter output, polyphony 1–8 default 4 (2026-11-29)
+
+Builds on the per-voice filter-mode candidate below. The master mix is 6 dB
+lower before the output limiter. Host probes of the sixteen factory sequences
+at 8 voices now peak between about −17 and −8 dBFS with the limiter idle;
+before, several sat on the limiter (CLAV FUNK 84% of samples). CLAV FUNK's
+track level drops from 127 to 100 (127 is about +13 dB on the level curve).
+POLYPHONY now ranges 1–8 (default 4); remembered values, patches and sessions
+that ask for more than 8 load as 8. Guard stays off. Installed on the owner's
+SMK-37 Pro on 2026-11-30; the owner reports it performs well.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (433348 bytes) | `47a711f6e91e13094ded786b6c963ed29e7798e57b64313a2bd66c2faebaf81e` |
+| `animate-update.bin` | `dd34b507917a397b2541d722ba02baf90aced3e5900b73f2670c1a0cc62a7fd8` |
+| `Animate-SMK-37-Pro_982.fwsc` | `ffa4234b66f22e5dac47fd58e826cba0473d1bab33616b7b585b9eb55f4cf4ce` |
+| `Animate-SMK-37_982.fwsc` | `3093f988b2be64e0e86372c8baf2d25c39311565f9d6972e26193e550b93258a` |
+
+## Prepared candidate: slower scanner, silent-slot skip, per-voice filter mode (2026-11-29)
+
+Includes the slower scanner of the previous candidate (untested on hardware), and:
+slots quieter than about −72 dB for a whole block are no longer rendered
+(original sounds unchanged; exact audio fixtures pass), and GLOBAL Scale page
+**FILTER MODE** (SLOT default / VOICE). Patches are now version 3 and sessions
+version 3; older ones load in SLOT mode. Guard stays off.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (433332 bytes) | `e2a685d46962b2f6d2df896bc21ddb263c7ba124a562269892fdd2bd3e8b4077` |
+| `animate-update.bin` | `817c0867279c16b9790ef1cbe04563eea0155bc1676ccee66b13e2e6bbadee25` |
+| `Animate-SMK-37-Pro_982.fwsc` | `55f2591883fb4355bb2bfdb51c8d5e30207376adbe4c8367ecc12e5dd37418c7` |
+| `Animate-SMK-37_982.fwsc` | `faac65c4397f200e6ba49c1445a652560c2fd63c5831fbda5b0dc6b6181a865b` |
+
+## Latest prepared candidate: slower scanner for audio headroom (2026-11-10)
+
+Same as the wave-bank build (`9788f87a…`) except the key/pad scanner runs at a
+quarter of its former interrupt rate (SPI divider 23 instead of 5, key debounce
+3 frames instead of 10, about 0.8 ms either way). On the overload capture the
+scanner used 1125 µs of each 2902 µs audio buffer. Key velocity is time-based and
+matched within 1 in simulation; pads may read slightly harder. Guard stays off.
+Not yet tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (433028 bytes) | `251b1af3a11f922aa96255bfb0dbff197a2f426513b8093bb3a5ec571bd7ceb9` |
+| `animate-update.bin` | `7488a6c8574014d62c15e120c93980b9812c1ae7a8fd5aba41c25060ffbd5f21` |
+| `Animate-SMK-37-Pro_982.fwsc` | `31755b41bb748c206684b6d15b42924a5d824f7b61b068cb712967d46fcd317f` |
+| `Animate-SMK-37_982.fwsc` | `9e896f45938c397d03c9ff33acd25bd2b3f61d8ff01e503318d085cd842cb08f` |
+
 ## Latest prepared candidate: wave bank and factory sequences (2026-11-07)
 
 Builds on the remembered-polyphony candidate. Adds the 289-wave bank (K1 browses

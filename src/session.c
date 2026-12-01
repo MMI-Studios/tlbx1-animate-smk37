@@ -25,8 +25,10 @@ typedef struct {
  float global[13],level[10],route[12],vector[2],lfo[2][5];
  int32_t fx[8];uint32_t controls[17],mask[4],lfo_mask[2];
  uint32_t wave[4];      /* version 2: bank entry held by each wave register */
+ uint32_t filter_mode;  /* version 3: 0 per slot, 1 per voice */
 } af_file_header;
 #define AF_HEADER_V1 ((unsigned)offsetof(af_file_header,wave))
+#define AF_HEADER_V2 ((unsigned)offsetof(af_file_header,filter_mode))
 static af_file_header header;
 static unsigned char chunk[1024],incoming[110000];
 static unsigned total,incoming_size,incoming_written;
@@ -38,7 +40,7 @@ unsigned char*af_project_buffer(void){return chunk;}
 unsigned af_project_size(void){
  if(af_get(0,0,AC_D_GLOBAL,42)>0)return 0;
  aps_state*s=af_project_state();memset(&header,0,sizeof header);
- total=sizeof header+aps_project_size(s);header.magic=0x32464e41;header.version=2;header.size=total;for(unsigned r=0;r<4;r++)header.wave[r]=ab_wave_get(r);
+ total=sizeof header+aps_project_size(s);header.magic=0x32464e41;header.version=3;header.size=total;for(unsigned r=0;r<4;r++)header.wave[r]=ab_wave_get(r);header.filter_mode=ab_filter_mode_get();
  for(unsigned i=0;i<13;i++)header.global[i]=af_get(0,0,AC_D_GLOBAL,globals[i]);
  for(unsigned i=0;i<10;i++)header.level[i]=af_get(i,0,AC_D_LEVEL,0);
  for(unsigned i=0;i<12;i++)header.route[i]=i==7?0:af_get(0,0,AC_D_ROUTE,i);
@@ -59,12 +61,13 @@ int af_project_begin(unsigned size){incoming_size=incoming_written=0;if(size<=si
 int af_project_write(unsigned offset,unsigned count){if(!incoming_size||offset!=incoming_written||count>sizeof chunk||count>incoming_size-offset)return 0;memcpy(incoming+offset,chunk,count);incoming_written+=count;return 1;}
 /* Header size by version: 1 has no wave registers (original four waves). */
 static unsigned header_read(af_file_header*h){memset(h,0,sizeof *h);if(incoming_size<AF_HEADER_V1)return 0;memcpy(h,incoming,AF_HEADER_V1);
- unsigned size=h->version==2?sizeof *h:h->version==1?AF_HEADER_V1:0;if(!size||incoming_size<=size)return 0;memcpy(h,incoming,size);
+ unsigned size=h->version==3?sizeof *h:h->version==2?AF_HEADER_V2:h->version==1?AF_HEADER_V1:0;if(!size||incoming_size<=size)return 0;memcpy(h,incoming,size);
  if(h->version==1)for(unsigned r=0;r<4;r++)h->wave[r]=r;return size;}
 static int validate(const af_file_header*h,unsigned hsize){
  if(h->magic!=0x32464e41||h->size!=incoming_size)return 0;
  if(h->crc!=hash(header_hash(h,hsize),incoming+hsize,incoming_size-hsize))return 0;
  for(unsigned r=0;r<4;r++)if(h->wave[r]>=ab_wave_count())return 0;
+ if(h->filter_mode>1)return 0;
  if(!between(h->global[0],0,1)||!integer(h->global[1],1,16))return 0;
  for(unsigned i=2;i<=5;i++)if(!integer(h->global[i],0,1))return 0;
  if(h->global[3]&&h->global[4])return 0;
@@ -88,6 +91,7 @@ int af_project_commit(void){
  af_set(0,0,AC_D_GLOBAL,20,h.global[6]);
  aps_state*s=af_project_state();if(!aps_project_import(s,incoming+hsize,incoming_size-hsize))return 0;
  for(unsigned r=0;r<4;r++)ab_wave(r,h.wave[r]);
+ ab_filter_mode(h.filter_mode);
  for(unsigned slot=0;slot<4;slot++){for(unsigned p=0;p<20;p++)ab_slot_parameter(slot,p,s->base[slot][p]);ab_slot_parameter_mask_set(slot,h.mask[slot]);}
  for(unsigned i=0;i<13;i++)if(i!=3&&i!=4&&i!=6)af_set(0,0,AC_D_GLOBAL,globals[i],h.global[i]);
  if(h.global[3])af_set(0,0,AC_D_GLOBAL,17,1);

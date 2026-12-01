@@ -53,6 +53,9 @@ void ab_panic(void); /*Immediate voice stop for project replacement. FX state re
 /* Wave bank: four registers (slot SOURCE 0..3), each holding any bank entry.
  * Event-time only; a load copies one frame from flash into SRAM. */
 int ab_wave(unsigned reg,unsigned entry);
+/* Filter mode: 0 per slot (original), 1 per voice (slot A's filter after mixing). */
+int ab_filter_mode(unsigned mode);
+unsigned ab_filter_mode_get(void);
 unsigned ab_wave_get(unsigned reg);
 unsigned ab_wave_count(void);
 unsigned ab_wave_frames(unsigned entry);

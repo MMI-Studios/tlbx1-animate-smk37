@@ -808,7 +808,7 @@ static const afp_op afp_ops_8[] = {
     {AC_D_MOD, 0, 0, 5, 5.0f},
     {AC_D_FX, 0, 0, 1, 20.0f},
     {AC_D_FX, 0, 0, 3, 20.0f},
-    {AC_D_FX, 0, 0, 4, 127.0f},
+    {AC_D_FX, 0, 0, 4, 100.0f},
 };
 static const afp_step afp_steps_8[] = {
     {0, 0, 52, 110, 25, 100},

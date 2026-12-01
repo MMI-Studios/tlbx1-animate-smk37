@@ -24,6 +24,12 @@
 #include "smk37_lights_hw.h"
 #include "smk37_panel.h"
 #define SMK37_SCAN_CACHED_INDICATORS 1
+/* Scanner pacing: stock divider 5 gave ~235k scan IRQs/s (~14.7k key frames/s),
+ * measured at 1125 us of each 2902 us audio buffer. Divider 23 (24 vs 6) cuts the
+ * rate to a quarter, ~3.7k frames/s; key debounce scales from 10 to 3 frames to
+ * stay ~0.8 ms. Velocity is time-based (frames x measured frame period). */
+#define SMK37_SCAN_BAUD 23u
+#define SMK37_KEYSCAN_DEBOUNCE 3u
 #include "smk37_scanner.h"
 #include "smk37_contacts.h"
 #include "smk37_keyscan.h"

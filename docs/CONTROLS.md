@@ -127,6 +127,20 @@ The intended sound reference is the earlier Melodee Animate adaptation. New
 parameter access must preserve untouched preset sound. The four source choices
 are its original wavetable assets; arbitrary sample import is not implemented.
 
+## Filter mode
+
+GLOBAL, then the Scale page: **FILTER MODE** chooses how Animate's filters run.
+
+- **SLOT** (default, original sound): each of the four slots has its own filter.
+- **VOICE**: the four slots are mixed first, then filtered once per note using
+  **slot A's** filter type, cutoff and resonance; slots B–D's filter settings are
+  ignored. Filtering happens after each slot's envelope instead of before it.
+  This needs a quarter of the filtering work (on the PC, total rendering of the
+  factory pads fell to 66–83%), so more notes fit before the CPU runs out.
+
+The setting is saved with patches and browser sessions. Original factory sounds
+and older patches load in SLOT mode.
+
 ## Wave bank
 
 The firmware carries 289 waves: the original four (SINE C3, SAW C3, BELL2 C3,
@@ -160,11 +174,12 @@ cost). Unavailable values show --. The record lasts until reboot. It is a
 trigger snapshot, not an average and not a diagnosis of which subsystem is faulty.
 Knobs on this page do not edit sound parameters.
 
-GLOBE Audio row 2, **POLYPHONY**, sets the voice ceiling from 1 to 16 in steps of one
-(default 8). It changes only while no voice is sounding, including release tails.
+GLOBE Audio row 2, **POLYPHONY**, sets the voice ceiling from 1 to 8 in steps of one
+(default 4). It changes only while no voice is sounding, including release tails.
 With on-device patch storage set up (any patch saved once), the value is written
 about 1.5 s after the last change, once no voice sounds, and restored at power-on.
-Without owned storage the setting returns to 8 at restart.
+Without owned storage the setting returns to 4 at restart. Stored, patch and
+session values above 8 load as 8.
 GLOBE Audio also shows current active voices, average audio CPU load and cumulative
 late buffers. Press Right once for Timing: HELD KEYS counts down keys received
 from keyboard and MIDI (not sustained or Hold-latched notes); SHED VOICES counts

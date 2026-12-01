@@ -167,8 +167,8 @@ they are not desktop project files or old firmware session files. Audio currentl
 renders at 44.1 kHz with 16-bit PCM; those readouts do not offer the previous
 four-engine firmware's rate/depth selectors. A 289-wave bank (the original four plus 285 curated tables) is browsable per
 slot with K1, and the patch browser adds sixteen factory sounds with sequences.
-Polyphony is adjustable from 1 to 16 voices in steps of one
-(GLOBE Audio, second row; default 8) and can change only when no voices are active.
+Polyphony is adjustable from 1 to 8 voices in steps of one
+(GLOBE Audio, second row; default 4) and can change only when no voices are active.
 It is remembered across restarts once on-device patch storage is set up. Hardware musical acceptance is pending.
 
 ## License

@@ -208,7 +208,7 @@ def patches():
     p.all(FTYPE=BP, CUT=.62, RES=.3, A=.001, D=.18, S=.4, R=.08)
     p.slot([1, 3], FTYPE=LP12, CUT=.7, RES=.1)
     p.vector(0, position=.5, shape=SINE, amount=.6, sync=1, division='1')
-    p.fx(chorus=20, reverb=20, level=127)
+    p.fx(chorus=20, reverb=20, level=100)
     for s in (0, 3, 6, 8, 10, 13):
         p.chord(s, ['E3', 'G#3', 'D4', 'F#4'], vel=110 if s in (0, 8) else 85, gate=25)
     p.pattern(4, ['E2', None, None, 'E2', None, None, 'G2', None, 'A2', None, 'B2', None, None, 'D3', 'B2', None], vel=100, gate=50)

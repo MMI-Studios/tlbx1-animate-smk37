@@ -41,7 +41,7 @@ int main(int argc,char**argv){
  assert(!af_set(0,0,AC_D_GLOBAL,48,0));
  af_draw();press(AC_RIGHT);assert(af_control_get(7)==0);
  if(argc>1){audio_fixture((unsigned)atoi(argv[1]),argc>2&&argv[2][0]=='r',argc>2&&argv[2][0]=='k'?atoi(argv[2]+1):-1,argc>2?(argv[2][0]=='p'?2:argv[2][0]=='s'):0);return 0;}
- af_init();assert(af_polyphony()==8&&af_get(0,0,AC_D_GLOBAL,1)==8);{unsigned c=af_polyphony_changes();assert(af_polyphony_restore(12)&&af_polyphony()==12&&af_polyphony_changes()==c);assert(!af_polyphony_restore(0)&&!af_polyphony_restore(17));assert(af_set(0,0,AC_D_GLOBAL,1,5)&&af_polyphony_changes()==c+1);assert(af_set(0,0,AC_D_GLOBAL,1,5)&&af_polyphony_changes()==c+1);}
+ af_init();assert(af_polyphony()==4&&af_get(0,0,AC_D_GLOBAL,1)==4);{unsigned c=af_polyphony_changes();assert(af_polyphony_restore(12)&&af_polyphony()==8&&af_polyphony_restore(6)&&af_polyphony()==6&&af_polyphony_changes()==c);assert(!af_polyphony_restore(0)&&!af_polyphony_restore(17));assert(af_set(0,0,AC_D_GLOBAL,1,5)&&af_polyphony_changes()==c+1);assert(af_set(0,0,AC_D_GLOBAL,1,5)&&af_polyphony_changes()==c+1);}
  af_init();aps_state*s=af_project_state();assert(s->sequence.rate==44100);assert(s->sequence.length==128);
  assert(af_get(0,0,AC_D_GLOBAL,13)==-1);
  af_hardware_metrics(60,200);af_hardware_profile(1200,400,100);
@@ -78,7 +78,7 @@ int main(int argc,char**argv){
  for(unsigned at=0;at<size;){unsigned n=size-at;if(n>1024)n=1024;memcpy(af_project_buffer(),saved+at,n);assert(af_project_write(at,n));at+=n;}
  assert(!af_project_commit());assert(s->sequence.playing&&s->base[0][ANIMATE_PAN]==.5f);saved[size-1]^=1;
  assert(af_project_begin(size));for(unsigned at=0;at<size;){unsigned n=size-at;if(n>1024)n=1024;memcpy(af_project_buffer(),saved+at,n);assert(af_project_write(at,n));at+=n;}assert(af_project_commit());assert(!s->sequence.playing);assert(s->sequence.steps[0][127].note==74);assert(ap_lock_get(&s->locks[9][127][3],ANIMATE_PAN,&locked));free(saved);
- assert(af_set(0,0,AC_D_GLOBAL,1,8));af_control_set(0,AC_VIEW_GLOBAL);af_control_set(7,0);af_encoder(1,1);assert(af_get(0,0,AC_D_GLOBAL,1)==9);af_encoder(1,7);assert(af_get(0,0,AC_D_GLOBAL,1)==16);af_encoder(1,5);assert(af_get(0,0,AC_D_GLOBAL,1)==16);af_encoder(1,-20);assert(af_get(0,0,AC_D_GLOBAL,1)==1);assert(!af_set(0,0,AC_D_GLOBAL,1,0));assert(!af_set(0,0,AC_D_GLOBAL,1,17));assert(af_set(0,0,AC_D_GLOBAL,1,16));
+ assert(af_set(0,0,AC_D_GLOBAL,1,4));af_control_set(0,AC_VIEW_GLOBAL);af_control_set(7,0);af_encoder(1,1);assert(af_get(0,0,AC_D_GLOBAL,1)==5);af_encoder(1,7);assert(af_get(0,0,AC_D_GLOBAL,1)==8);af_encoder(1,5);assert(af_get(0,0,AC_D_GLOBAL,1)==8);af_encoder(1,-20);assert(af_get(0,0,AC_D_GLOBAL,1)==1);assert(!af_set(0,0,AC_D_GLOBAL,1,0));assert(!af_set(0,0,AC_D_GLOBAL,1,17));assert(af_set(0,0,AC_D_GLOBAL,1,16)&&af_get(0,0,AC_D_GLOBAL,1)==8);
  {/* Wave bank: browsing gives the slot its own register; patches v1/v2 and sessions keep registers. */
   af_init();assert(af_get(0,0,AC_D_PARAM,21)==ab_wave_count()&&ab_wave_count()>4);
   for(unsigned r=0;r<4;r++)assert(ab_wave_get(r)==r&&af_get(0,r,AC_D_PARAM,20)==r);
@@ -95,7 +95,7 @@ int main(int argc,char**argv){
   af_set(0,0,AC_D_GLOBAL,20,0);for(unsigned r=0;r<4;r++)assert(ab_wave_get(r)==r);
   assert(af_patch_import(bytes,n)&&ab_wave_get(0)==100&&ab_wave_get(1)==7&&ab_wave_get(2)==2);
   /* A version-1 patch (no wave registers) loads with the original four waves. */
-  unsigned v1=n-16;uint32_t w=1;memcpy(bytes+4,&w,4);memcpy(bytes+8,&v1,4);
+  unsigned v1=n-20;uint32_t w=1;memcpy(bytes+4,&w,4);memcpy(bytes+8,&v1,4);
   uint32_t h=2166136261u;for(unsigned i=0;i<v1;i++)h=(h^(i>=12&&i<16?0:bytes[i]))*16777619u;memcpy(bytes+12,&h,4);
   assert(af_patch_validate(bytes,v1)&&af_patch_import(bytes,v1));for(unsigned r=0;r<4;r++)assert(ab_wave_get(r)==r);
   /* Polyphony other than 8/16 survives patch and session validation. */
@@ -105,5 +105,17 @@ int main(int argc,char**argv){
   af_init();assert(ab_wave_get(0)==0);assert(af_project_begin(size));for(unsigned at=0;at<size;){unsigned k=size-at>1024?1024:size-at;memcpy(af_project_buffer(),file+at,k);assert(af_project_write(at,k));at+=k;}
   assert(af_project_commit());assert(ab_wave_get(0)==250&&ab_wave_get(3)==42&&af_get(0,0,AC_D_GLOBAL,1)==5);free(file);
  }
- puts("PASS runtime mixer, Hold, XY, bounded random, live edits, session validation and restore; wave bank registers, patch v1/v2 and session waves");return 0;
+ {/* Filter mode: per slot by default, per voice selectable, saved in patches and sessions. */
+  af_init();assert(af_get(0,0,AC_D_GLOBAL,28)==0&&!strcmp(af_value(0,0,AC_D_GLOBAL,28),"SLOT")&&!strcmp(af_label(0,0,AC_D_GLOBAL,28),"FILTER MODE"));
+  assert(!af_set(0,0,AC_D_GLOBAL,28,2)&&!af_set(0,0,AC_D_GLOBAL,28,.5f));
+  for(unsigned s=0;s<4;s++){assert(af_set(0,s,AC_D_PARAM,ANIMATE_FILTER_TYPE,0));assert(af_set(0,s,AC_D_PARAM,ANIMATE_FILTER_CUTOFF,.3f));}
+  uint32_t slot=wave_hash();assert(af_set(0,0,AC_D_GLOBAL,28,1)&&ab_filter_mode_get()==1&&!strcmp(af_value(0,0,AC_D_GLOBAL,28),"VOICE"));
+  uint32_t voice=wave_hash();assert(voice!=slot);
+  unsigned char b2[1024];unsigned m=af_patch_export(b2,sizeof b2);assert(m);af_set(0,0,AC_D_GLOBAL,20,0);assert(ab_filter_mode_get()==0);
+  assert(af_patch_import(b2,m)&&ab_filter_mode_get()==1);
+  unsigned size=af_project_size();assert(size);unsigned char*file=malloc(size);for(unsigned at=0;at<size;){unsigned k=size-at>1024?1024:size-at;assert(af_project_read(at,k)==k);memcpy(file+at,af_project_buffer(),k);at+=k;}
+  af_init();assert(ab_filter_mode_get()==0);assert(af_project_begin(size));for(unsigned at=0;at<size;){unsigned k=size-at>1024?1024:size-at;memcpy(af_project_buffer(),file+at,k);assert(af_project_write(at,k));at+=k;}
+  assert(af_project_commit()&&ab_filter_mode_get()==1);free(file);af_set(0,0,AC_D_GLOBAL,28,0);
+ }
+ puts("PASS runtime mixer, Hold, XY, bounded random, live edits, session validation and restore; wave bank registers, patch v1/v2 and session waves; filter mode");return 0;
 }
