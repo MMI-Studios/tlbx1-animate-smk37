@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {parsePackage,installSmk} from './update-support/installer/smk37-update.js';
-import {Updater} from './update-support/installer/fm1ota.js?v=progress1';
-import {discoverSmk} from './discovery.js?v=1';
+import {Updater} from './update-support/installer/fm1ota.js?v=known1';
+import {discoverSmk} from './discovery.js?v=known1';
 import {enterSelectedLoader} from './loader-entry.js?v=1';
 const $=id=>document.getElementById(id);let release,pkg,access,checked=false,busy=false;
 const log=s=>{$('status').textContent+=`\n${s}`;};

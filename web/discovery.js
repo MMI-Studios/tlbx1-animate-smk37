@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+const SMK_PORT_NAMES=/^(?:\d+- )?(?:Melodee(?: In| Out| Update)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i;
 export async function discoverSmk(access,Updater,log){
  const ports=kind=>[...access[kind].values()].filter(p=>p.state!=='disconnected');
  const inputs=ports('inputs'),outputs=ports('outputs');
@@ -7,6 +8,8 @@ export async function discoverSmk(access,Updater,log){
   for(const p of list)log(`${kind}: ${p.name||'(unnamed)'} · ${p.state} · ${p.connection}`);
  if(!access.sysexEnabled)throw Error('Browser MIDI access does not include SysEx. Firmware identity queries require SysEx permission. No programming started.');
  if(!inputs.length||!outputs.length)throw Error('The browser cannot see both a MIDI input and output. This is a port-enumeration problem, not a rejected firmware package. No programming started.');
+ const known=[...outputs].filter(p=>SMK_PORT_NAMES.test(p.name||'')).map(p=>p.name);
+ log(known.length?`Querying only SMK ports: ${known.join(', ')}.`:'No Melodee or SMK-37 port is visible yet; other MIDI ports are not queried.');
  const rejected=new Set();
  const accepts=id=>{
   const ok=['SMK-37','ota-SMK-37'].includes(id.model)&&Number.isInteger(id.version)&&id.version>=922;

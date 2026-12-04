@@ -104,6 +104,7 @@ SECTIONS
     .ram_text : { _rt_start = .; KEEP(*(.ram_text*)) . = ALIGN(4); _rt_end = .; } > RAMTEXT AT > XIP
     _rt_load = LOADADDR(.ram_text);
     .dsp_tables : { _dt_start = .; *(.dsp_tables*)
+        *(.slot_lfo_constants)
         *(.rodata.smk37_key_contacts)
         *(.rodata.smk37_scan_select)
         *(.rodata.smk37_indicator_order)

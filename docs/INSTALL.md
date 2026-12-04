@@ -1,11 +1,130 @@
-# Animate 982 installation candidate
+# Animate 982 installation and build history
+
+The first entry is the new offline candidate; the following installed entry is
+the owner's accepted baseline. Earlier candidate entries
+preserve historical hashes and observations; their failures or pending tests
+do not override the current hardware report. The owner reports no further
+audio-processing issues so far on the current build. Detailed storage and
+peripheral acceptance remains separate. The simulator was rebuilt for the new
+slot-LFO candidate below.
+
+## Candidate: finer release fader (2026-12-04)
+
+Release fader now uses 10 × (position / 127)^3 seconds, retaining 0–10 s
+while allocating more travel to short tails. Positions 16/32/64/96/127 select
+approximately 0.020/0.160/1.280/4.319/10 seconds. Attack/decay/sustain mappings,
+saved seconds, envelope DSP, FX and limiter behavior are unchanged.
+
+Native tests checked all 128 positions for monotonicity and slot isolation,
+unchanged ADS mappings, patch precision and full-sustain voice-release timing
+(within 3 ms). Full runtime/audio regression suite, SMK/WASM builds, WASM fader
+check and package integrity tests passed. No flashing or hardware-feel acceptance.
+Known filter-mode display/audio discrepancy remains unresolved; mode cycling
+restored independent filtering in the owner's test. This release does not fix it.
+
+Use `http://127.0.0.1:8797/tlbx-loader` → Animate. Files are in `build/smk/`.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (435504 bytes) | `70261c7c63e49210fcf13ea745b820668b13ddea71991e0c0f0b1808979177f3` |
+| `animate-update.bin` | `2bd26ce3720b17bf9996053473f659192569296b53159025f41f3aeb271b6c6d` |
+| `Animate-SMK-37-Pro_982.fwsc` | `902800ff3513b9771e4350d9162377c68ae54a5cccf87cbf4dfb75f0cb0af1a0` |
+| `Animate-SMK-37_982.fwsc` | `ee59ffcbc5483d301bd0ba616534d8722dd37dd5d3a6fe082f50fe279756d88a` |
+
+Next: owner checks short-release fader feel. Other slots' envelopes and shared
+delay/reverb can continue sounding after the edited slot's release ends.
+
+## Previous candidate: switchable limiter and output headroom (2026-12-04)
+
+GLOBE → Audio K3 switches the stereo-linked limiter On/Off; the following row
+shows instantaneous linear gain reduction in percent. Limiter defaults On.
+Output is 6 dB lower than the preceding build, independent of bypass; the
+final soft clipper remains. Format 5 stores the limiter choice in patches and
+browser projects; formats 1–4 load with it On. Older builds cannot load v5.
+
+Native limiter tests reproduce linked ducking and verify bypass leaves the
+quiet channel unchanged. Runtime, control/display, reference audio, parallel
+render, patch/project roundtrip, v1–v4 browser migration, SMK/WASM build and
+packaging checks passed. A 22-preset, eight-held-note WASM probe remained bounded
+(highest peak -4.40 dBFS with limiting On); several presets still engaged the
+limiter, up to 59.8% sampled reduction. Extra attenuation does not guarantee
+every edited patch stays below threshold. No flashing or hardware acceptance.
+
+Use `http://127.0.0.1:8797/tlbx-loader`, choosing Animate, or audition at
+`http://127.0.0.1:8797/animate/`. Files are in this repository's `build/smk/`.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (435488 bytes) | `fb69d3be78e3b7fc96dd6d9e0e37694c3f43ec039879e2a72704a08bbe2e38ce` |
+| `animate-update.bin` | `2eaeb44fe8ba488b2d1316980ea1541165b5014450d887a2cc34c3d9c3079b67` |
+| `Animate-SMK-37-Pro_982.fwsc` | `00c60575ab801952109f7d9f1a451ef89e2d79f245b9f087e9aeed10d2af56f3` |
+| `Animate-SMK-37_982.fwsc` | `7b3555b8feadbc8961c246d84b79b23efb02ae748b81ce46a855c62545759eec` |
+
+Next: compare the owner's sustained-slot patch with limiting On/Off and verify
+the quieter hardware output. Very hot bypassed mixes can still soft-saturate.
+
+## Previous candidate: coarse/fine slot LFO rate (2026-12-04)
+
+K3 on SLOT LFO now changes rate by 0.1 Hz per step; hold Shift for 0.01 Hz.
+The page remains visible with an LFO FINE heading. Other LFO controls retain
+their existing steps. No synthesis, output gain or saved-format change.
+
+Native runtime/audio comparisons, control/display checks, SMK/WASM builds and
+package integrity/rejection checks passed. This refinement has not been flashed
+or checked on hardware. The owner reported loading the preceding LFO package
+successfully; detailed modulation/headroom acceptance remains separate.
+
+Use the shared loader at `http://127.0.0.1:8797/tlbx-loader`, choosing Animate.
+Files below are in this repository's `build/smk/` directory.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (435188 bytes) | `fdf918d4da69f9c7fd9ca82004f50f58a8e1035dbc119609c79c2a3720e70b15` |
+| `animate-update.bin` | `d4b4457eac965431d7d73333725385a0aec88d0a18aba957f3ef9fb10673aad2` |
+| `Animate-SMK-37-Pro_982.fwsc` | `c221ab3cb1ac998ec3b08a62bf6ac8e5aa88d45d1b14d1707199576d44e9ec31` |
+| `Animate-SMK-37_982.fwsc` | `3e82cf8ed7b2fb9f247fe17c611cadbfb4eb6ea2997361ac53a5add4ecfcbd49` |
+
+Next: check normal/fine encoder feel on hardware while retaining existing
+hundredth-Hz settings and playing notes.
+
+## Previous candidate: targetable slot LFOs (2026-12-04)
+
+One LFO per A–D slot, targeting its twenty logical controls, including PAN and
+the four loaded SOURCE registers. Shift + PARA then Left opens SLOT LFO; pads
+1–4 select the slot, K1 target, K4 depth. Full mapping: [CONTROLS.md](CONTROLS.md).
+Depth defaults off. Patch/project format 4 saves all four configurations and
+loads formats 1–3 with the new LFOs disabled. Older firmware cannot read newly
+saved format-4 patches/projects. No flash-storage layout or loader change.
+
+Built and packaged offline; not flashed or hardware-accepted. Native runtime,
+slot-LFO, control/display, dual-core equality and reference spectral checks
+passed. The rebuilt WASM passed browser audio/project roundtrip and old-format
+migration checks; packaging integrity/rejection tests passed. These do not
+measure SMK CPU headroom or physical output.
+
+Files are in `build/smk/` under this repository. Existing custom firmware uses
+`animate-update.bin` through `http://127.0.0.1:8795/web/update.html` when the server
+serves this repository's root. A running server was not started by this change.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (435028 bytes) | `dee5c473f9fb11356c27915447a44bd11e28eae195e328268ced13c9285758c4` |
+| `animate-update.bin` | `fce6ad02713d16733cb5e67f06473756309b7c65d02302113d000f57ce97fcec` |
+| `Animate-SMK-37-Pro_982.fwsc` | `00e824149374ec2cfe6299dfef8ca18414cf505a4fc6cd6b9ddcd650ad32c9ca` |
+| `Animate-SMK-37_982.fwsc` | `937860687f717751a606bf48d742bd99322e60d2127ffc51d145ce7c78a96fdc` |
+
+Next hardware checks: pan sweep, independent rates/phases on four slots, held
+chords while adjusting targets, AUDIO %/LATE/CPU1 counters, and patch save/reload.
+Filter modulation can cost more than pan/level. Discrete targets deliberately
+switch rather than crossfade. Existing master attenuation and disabled automatic
+voice shedding are unchanged.
 
 ## Installed: quieter output, polyphony 1–8 default 4 (2026-11-29)
 
 Builds on the per-voice filter-mode candidate below. The master mix is 6 dB
 lower before the output limiter. Host probes of the sixteen factory sequences
 at 8 voices now peak between about −17 and −8 dBFS with the limiter idle;
-before, several sat on the limiter (CLAV FUNK 84% of samples). CLAV FUNK's
+before, several sat on the limiter (the Animate preset CLAV FUNK: 84% of samples). That preset's
 track level drops from 127 to 100 (127 is about +13 dB on the level curve).
 POLYPHONY now ranges 1–8 (default 4); remembered values, patches and sessions
 that ask for more than 8 load as 8. Guard stays off. Installed on the owner's
@@ -18,7 +137,7 @@ SMK-37 Pro on 2026-11-30; the owner reports it performs well.
 | `Animate-SMK-37-Pro_982.fwsc` | `ffa4234b66f22e5dac47fd58e826cba0473d1bab33616b7b585b9eb55f4cf4ce` |
 | `Animate-SMK-37_982.fwsc` | `3093f988b2be64e0e86372c8baf2d25c39311565f9d6972e26193e550b93258a` |
 
-## Prepared candidate: slower scanner, silent-slot skip, per-voice filter mode (2026-11-29)
+## Historical candidate: slower scanner, silent-slot skip, per-voice filter mode (2026-11-29)
 
 Includes the slower scanner of the previous candidate (untested on hardware), and:
 slots quieter than about −72 dB for a whole block are no longer rendered
@@ -175,8 +294,7 @@ USB identity replies still fail on the installed candidate; use the recovery
 route for this device, not repeated browser discovery attempts.
 The hashes later in this document identify the previous, now-installed build.
 
-This is the new Animate-only application, not the preserved four-engine 981
-firmware. Earlier982 builds booted on the owner's SMK-37 Pro but failed polyphony
+Earlier Animate 982 builds booted on the owner's SMK-37 Pro but failed polyphony
 and note-continuity acceptance. The owner selected this custom-UI firmware again
 on November 7 as the active repair target. Returning to it is not an audio fix.
 Compiling and packaging do not establish sound, CPU

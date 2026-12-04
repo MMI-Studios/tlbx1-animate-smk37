@@ -8,6 +8,15 @@ installation behavior. If this checkout sits inside a larger workspace, also
 follow that workspace's own agent instructions and handoff notes; newer owner
 acceptance records supersede older claims.
 
+After any context summary or compaction, re-read this file and the agent
+instructions and handoff notes named above before taking any action. A summary
+does not override the owner's standing rules.
+
+All Git actions (commit, push, branch, reset and the rest) belong to the owner
+unless the owner explicitly asks for one. Never push to any repository without
+asking first and getting a clear yes. A one-time approval does not carry over
+to later actions.
+
 ## Implementation boundaries
 
 The shared runtime drives the simulator and hardware. The active voice kernel

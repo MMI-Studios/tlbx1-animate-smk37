@@ -95,7 +95,7 @@ int main(int argc,char**argv){
   af_set(0,0,AC_D_GLOBAL,20,0);for(unsigned r=0;r<4;r++)assert(ab_wave_get(r)==r);
   assert(af_patch_import(bytes,n)&&ab_wave_get(0)==100&&ab_wave_get(1)==7&&ab_wave_get(2)==2);
   /* A version-1 patch (no wave registers) loads with the original four waves. */
-  unsigned v1=n-20;uint32_t w=1;memcpy(bytes+4,&w,4);memcpy(bytes+8,&v1,4);
+  unsigned v1=n-24-4*7*sizeof(float);uint32_t w=1;memcpy(bytes+4,&w,4);memcpy(bytes+8,&v1,4);
   uint32_t h=2166136261u;for(unsigned i=0;i<v1;i++)h=(h^(i>=12&&i<16?0:bytes[i]))*16777619u;memcpy(bytes+12,&h,4);
   assert(af_patch_validate(bytes,v1)&&af_patch_import(bytes,v1));for(unsigned r=0;r<4;r++)assert(ab_wave_get(r)==r);
   /* Polyphony other than 8/16 survives patch and session validation. */

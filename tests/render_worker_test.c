@@ -30,6 +30,10 @@ int main(int argc,char**argv){
   if(block==400)assert(af_set(0,0,AC_D_PARAM,14,.4f));
   if(block==600)assert(af_set(0,1,AC_D_PARAM,4,.5f));
   if(block==800){af_button(AC_PLAY,1,0);af_button(AC_PLAY,0,1);}
+  if(block==1000)for(unsigned s=0;s<4;s++){
+   assert(af_set(0,s,AC_D_MOD,24,s==0?4:s==1?14:s==2?1:18));
+   assert(af_set(0,s,AC_D_MOD,26,.5f+s));assert(af_set(0,s,AC_D_MOD,27,.4f));
+  }
   af_render_q15(pcm,32);
   for(unsigned i=0;i<64;i++)hash=(hash^(uint32_t)pcm[i])*16777619u;
  }

@@ -1,103 +1,80 @@
 # Animate 982 hardware build
 
-The dedicated board entry uses the preserved SMK scanner, audio DMA, USB/MIDI,
-USB audio, LCD transport, guarded patch storage and RAM updater. The Animate bridge is compiled as a
-separate translation unit. No native Melodee engine, sequencer, UI or project
-store core is included in the board entry. The bridge includes Melodee's shared
-voice lifecycle and overload policy directly, with default-neutral embedding hooks
-in the preserved voice.c. The compact patch store adapts the audited root-last A/B
-commit method with its own namespace. The previous application's default voice
-behavior is retained; the four-engine project is unchanged.
+## Current baseline
 
-Run `python3 tools/build.py smk` under the configured Linux/WSL toolchain.
-`board`, `bridge` and `objects` are intermediate compilation targets and do not
-produce a complete firmware image. Generated files live in `build/smk/`.
+The application installed on 2026-11-30 is 433348 bytes, with portable update
+hash `dd34b507917a397b2541d722ba02baf90aced3e5900b73f2670c1a0cc62a7fd8`.
+The owner reports good operation and no further audio-processing issues so far.
+See [INSTALL.md](INSTALL.md) for complete artifact hashes. This is musical
+hardware feedback, not an exhaustive benchmark or storage/peripheral acceptance.
 
-The build runs the preserved public updater's synthetic-flash tests, checks its
-RAM address bounds, retains original flash/stack/boot boundaries and the 152 KiB main
-audio arena minimum, and audits every flash routine as RAM-resident leaf code
-without external calls or branches while XIP is unavailable. Synthetic tests
-exercise interrupted commits, corrupt-copy fallback, protected ranges and the
-backup/provisioning protocol. These checks
-do not demonstrate physical update recovery or musical performance.
+## Architecture
 
-The reviewed complete link is 142020 bytes, with BSS ending at
-`0x1c199d0`, pool ending at `0x1c3f198`, and 159328 bytes remaining in the main
-audio resource arena after CPU1's private 8 KiB stacks. DSPHOT is 48 KiB at
-`0x1c68000` (46696 bytes used); boot-copied constant tables occupy 12276 bytes
-of low SRAM. Voices render through `src/baseline/voice_kernel.c`, paired across
-CPU0/CPU1 (see PERFORMANCE.md).
+The dedicated board entry uses the vendored SMK scanner, audio DMA, USB/MIDI,
+USB audio, LCD transport, guarded patch storage and RAM updater. Animate is the
+only synthesis engine; its sequencer has ten lanes. The active voice kernel is
+`src/baseline/voice_kernel.c`, compiled through the separate Animate bridge.
 
-Builds default to `AF_DUAL_CORE=1`, matching the Melodee 980 (`poc1-dc`), the
-only build reported to perform well on hardware. The HAL then holds CPU1 at boot
-and starts it in `fm1_core1_main`/`audio_worker_loop`, which poll only SRAM; the
-donor `smk_multicore_audit` runs on every build. With `AF_DUAL_CORE=0`,
-`fm1_core1_stop` compiles to nothing and CPU1 is never touched. That reproduces
-raw `d6f2d50d…` exactly. Animate submits no CPU1 jobs, so audio output is
-identical. Whether CPU1 left running by the bootloader was contending for the
-flash/SRAM bus is unproven until hardware comparison. The compiler/linker reported no warnings. Read the
-generated manifest and [installation record](INSTALL.md) for exact hashes. Packed project state is
-placed in the pool; the bridge uses linker-backed audio resource banks instead
-of allocating a duplicate host arena. Shared effects allocate approximately
-64 KiB for delay, 4 KiB for chorus and 11.6 KiB for reverb, alongside Animate state.
-The source allocation inventory for one part totals 100704 bytes: delay 65536,
-chorus 4096, reverb 11872, Animate state 2816, optional slicer 8192 and optional
-performance buffer 8192. This inventory is not a measured running peak; it
-explains why the unchanged 155648-byte minimum remains conservative without
-depending on the additional low/data/retained banks.
+Voices are paired across CPU0 and CPU1, with block-rate preparation and
+SRAM-resident rendering, interrupt code, lookup tables and worker state.
+`AF_DUAL_CORE=1` is the default. The old whole-block offload design is not the
+current renderer. The linker reserves 48 KiB for DSP code and the build retains
+a minimum 152 KiB audio arena. Refer to the generated manifest for the actual
+linked addresses and sizes of a particular build.
 
-The local `app.ld` reserves40KiB at0x1c6a000..0x1c74000 for DSP code, within
-the MCU's direct-call range of XIP; the prior low-SRAM location was out of range
-for some calls. The region ends at the user-stack guard and is taken from the
-upper pool, leaving the arena above its 152 KiB minimum. It holds the native and
-extended renderers and every routine reached per audio block: `af_render_q15`,
-sequencer advance, voice rendering and modulation, slicer/distortion, mix/spread,
-delay, all reverbs, performance effects, master output and visual capture. It
-also holds the audio, scanner and USB interrupt entry stubs and bodies, so the
-audio deadline no longer depends on flash instruction-cache misses caused by UI
-and display code. 39044 bytes are used.
+Current performance/output choices:
 
-The pi32v2 compiler emits a hardware divide even for constant divisors. The
-Animate voice loops (`eng_animate.c` and `extended_render.c`) therefore compute
-loop-invariant control terms once per block and use exact reciprocal/shift
-replacements (`ANIMATE_DIV127`, `ANIMATE_DIV1000`, `ANIMATE_UDIV65535`,
-`ANIMATE_SDIV_POW2`). These were verified against C division for every 32-bit
-input. Disassembly shows no divide in either per-sample loop. crt0 occupies a leading `.boot` section
-so these named input sections are claimed before the generic `.text` wildcard;
-DSP source files are unchanged. Event-time code (note-on, dispatch, controls,
-randomization setup) stays in flash. The build asserts the key routines'
-placement and verifies every section's load image. Startup copies the section and the build asserts renderer
-placement. The bridge uses O2 and inlines small DSP primitives; no fast-math,
-gain increase or overload-threshold change is enabled. Physical throughput is
-not established by the linked placement or host tests.
+- Slower scanner pacing reduces interrupt work; time-based velocity handling
+  remains. Detailed key/pad/encoder feel acceptance is not separately recorded.
+- Slots below the activity threshold (about -72 dB) are skipped.
+- SLOT filtering preserves individual slot filters; VOICE filtering applies
+  slot A's filter to the combined voice. Patch/session version 3 stores the
+  choice, with older versions defaulting to SLOT.
+- Polyphony is 1–8, default 4. Old stored values above eight clamp to eight.
+- Master mix is reduced 6 dB before the limiter, with a level correction to one
+  factory Animate patch. Automatic overload voice shedding remains disabled.
+- Fully open filters are not bypassed: they are not transparent, and bypassing
+  them would change the sound.
 
-Hardware audio consumes the bridge's Q15 output and retains the inherited final
-DMA multiplication by 128. USB capture currently carries master left/right in
-the first two channels of the inherited four-channel descriptor; the remaining
-two channels are zero. This is not ten-lane stem capture. TRS MIDI is not wired
-in this board entry. Sixteen compact sound patches can be saved on the device;
-complete sequence/projects remain browser exports. There is no automatic storage
-initialization on boot. Confirmed first Save can claim a completely erased area;
-unrecognized nonblank bytes require the explicit backup/provisioning utility.
-Save/load and provisioning pause audio while storage work runs. Flash-driver
-interrupt-masked durations and physical save latency have not been measured.
+The sound contract is near-identical output against the preserved per-sample
+reference; see [SOUND_CONTRACT.md](SOUND_CONTRACT.md). Historical investigation
+and earlier failed measurements remain in [PERFORMANCE.md](PERFORMANCE.md).
 
-Boot draws the first splash frame (`src/splash.c`) before the scanner and audio
-start, without added delay. The main loop then redraws only each frame's changed
-rectangles at the 40 ms UI cadence, alongside a pad-light sweep, for 1.6 s or
-until a button or encoder event. It then invalidates the LCD cache and repaints
-the UI. Splash rendering never runs in an interrupt.
+## Build and packaging
 
-LCD updates use exact command caching and changed-row transfers. Normal screens
-are checked every 40 ms; visual analysis and plots run at most every 100 ms.
-Unchanged normal screens generate no LCD pixel traffic. Physical responsiveness
-and CPU capacity remain unmeasured for this new application.
+Follow [BUILDING.md](BUILDING.md), then run `python3 tools/build.py smk`.
+`board`, `bridge` and `objects` are intermediate targets, not installable images.
+Output goes under `build/smk/`.
 
-`node tools/package.mjs` requires a deliberately reviewed
-`tools/package-review.json` containing the exact product, version, application
-byte count/SHA-256 and loader SHA-256. It also requires the pinned official
-Pro016 file and completed build manifest. There is no candidate override.
-Packaging creates a Pro-model `.fwsc` and a generic-982 portable update packet;
-it neither opens a device nor flashes it. M-UPGRADE may time out waiting for a
-model-specific identity after reboot. Interrupted programming may require a
-hardware recovery adapter; software-only recovery is not established.
+The build checks RAM placement, multicore boundaries, flash/stack limits and
+the audio reserve. Loader/storage tests exercise interrupted writes, corruption,
+protected ranges and provisioning. These automated checks do not prove physical
+recovery or storage latency.
+
+`node tools/package.mjs` requires the reviewed hashes in
+`tools/package-review.json`, the completed build manifest and the separately
+supplied official Pro016 input. It creates the model-specific packages and
+portable update without opening or writing a device. See [INSTALL.md](INSTALL.md)
+for installation, identity-timeout behavior and recovery limitations.
+
+## Output, display and persistence
+
+Hardware consumes Q15 output with the inherited final DMA scaling. USB capture
+contains master left/right in the first two channels of the inherited
+four-channel descriptor; it is not ten-lane stem capture. TRS MIDI is not
+connected in this board entry. Current audio is 44.1 kHz / 16-bit PCM.
+
+LCD updates use command caching and changed-row transfers. Normal screens are
+checked every 40 ms; visual analysis/plots at most every 100 ms. Splash rendering
+is outside interrupts and can be dismissed by input.
+
+Sixteen on-device sound-patch slots use verified dual-copy storage. Full
+sequence/project persistence remains browser export/import. A confirmed first
+Save can claim erased storage; unrecognized nonblank storage requires backup
+and explicit provisioning. Save/load/provisioning pause audio during storage
+work. Detailed save/power-cycle/reload acceptance and physical save latency
+have not been recorded.
+
+The simulator was rebuilt on 2026-12-04 with the targetable slot LFOs. Native and
+WASM regression checks passed; hardware acceptance of that addition is pending.
+See INSTALL.md for the candidate and the separately accepted installed baseline.

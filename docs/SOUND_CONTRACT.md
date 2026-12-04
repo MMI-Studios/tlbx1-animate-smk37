@@ -1,5 +1,30 @@
 # Sound preservation comes first
 
+## Global output revision (2026-12-04)
+
+Owner requested switchable master limiting after hearing sustained slots duck
+the other sounds, plus lower output independent of that limiter. GLOBE Audio
+now exposes On/Off and instantaneous linear gain reduction. Fixed pre-limiter
+attenuation is -12 dB relative to the donor (-6 dB relative to the preceding
+build); bypass retains the final soft clipper. DSP/envelopes before the master
+are unchanged. Format 5 saves the limiter choice; versions 1–4 default On.
+The donor comparison fixture uses quarter master gain to compare at this new
+level, with the original source and unflagged oracle untouched. Hardware
+listening remains separate from native audio checks.
+
+## Targetable slot LFOs (2026-12-04)
+
+The unified kernel now accepts one extra shared LFO per slot after resolving
+base parameters and per-voice locks. The existing per-sample reference renderer
+does not implement this new feature; reference comparisons run with its depth
+zero. Zero-depth fresh-process PCM equality and serial/parallel equality with
+enabled LFOs are separate regression checks. SOURCE targets the four resident
+wave registers by owner choice; no wave-bank loading occurs during rendering.
+This addition does not change the accepted output gain or enable voice shedding.
+The donor energy test now explicitly halves the reference host's master gain to
+match the accepted 2026-11-29 pre-limiter attenuation. Its 1% energy tolerance
+is unchanged; the frozen donor source and unflagged oracle remain untouched.
+
 ## Revision 2026-11-07: near-identical, not bit-identical
 
 The owner approved replacing bit-exact preservation with near-identical output,

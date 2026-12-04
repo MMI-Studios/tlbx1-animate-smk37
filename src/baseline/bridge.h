@@ -34,6 +34,9 @@ int32_t *ab_output(void); /*256int32 =128stereo frames for WASM clients. */
 uint32_t ab_active(void);
 int ab_tempo(float bpm); /* Sync LFO uses float; inherited FX uses nearest BPM. */
 int ab_master(float gain); /*0..1 maps unchanged Q12 host master; unity default. */
+int ab_limiter(unsigned enabled);
+unsigned ab_limiter_get(void);
+float ab_limiter_reduction(void); /* instantaneous linear reduction, 0..1 */
 void ab_release_all(void); /*Release envelopes, retain FX tails. */
 int ab_voice_pitch(uint32_t handle,int32_t pitch100); /*Absolute hundredths of a cent: MIDI69=690000. */
 void ab_pitch_bend(int value); /*Signed14-bit, inherited smoothing, +/-2semitones. */
@@ -45,6 +48,11 @@ int ab_vector_lfo(unsigned axis,unsigned field,float value);
 float ab_vector_lfo_get(unsigned axis,unsigned field);
 unsigned ab_vector_lfo_mask(unsigned axis);
 int ab_vector_lfo_mask_set(unsigned axis,unsigned mask);
+/* One shared, free-running LFO per slot. Fields: target, shape, Hz, depth,
+ * sync, division, phase offset. Depth is bipolar, half the target range. */
+int ab_slot_lfo_valid(unsigned field,float value);
+int ab_slot_lfo(unsigned slot,unsigned field,float value);
+float ab_slot_lfo_get(unsigned slot,unsigned field);
 void ab_shed_oldest(void); /*Melodee release-first overload selection and block fade. */
 uint32_t ab_shed_count(void); /*Actual overload fade requests, not active count changes. */
 void ab_panic(void); /*Immediate voice stop for project replacement. FX state retained. */

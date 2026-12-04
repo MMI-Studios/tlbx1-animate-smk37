@@ -93,12 +93,13 @@ static void ac_steps(const ac_controls*c,const ac_display_source*s,unsigned fiel
 }
 void ac_display_draw(const ac_controls*c,const ac_display_source*s){
  static const char*views[]={"SEQUENCER","PARAM","MIXER","LANES","RANDOM MASK","RANDOM ROUTE","VISUALIZER","GLOBAL","MODULATION","EFFECTS","ANIMATE","PATCHES","CONFIRM"};
- static const char*globals[]={"AUDIO","TIMING","ENGINE","SCALE","CHORD","OVERLOAD"};static const char*mods[]={"VECTOR X","VECTOR Y","SLOT WT LFO"};
+ static const char*globals[]={"AUDIO","TIMING","ENGINE","SCALE","CHORD","OVERLOAD"};static const char*mods[]={"VECTOR X","VECTOR Y","SLOT WT LFO","SLOT LFO"};
  used=0;ac_rect(0,0,240,240,AC_BG);
  char title[12]="SLOT A";if(c->view==AC_VIEW_PARAM)title[5]=(char)('A'+c->slot%4);
- const char*name=c->shift?"SHIFT":c->view==AC_VIEW_PARAM?title:c->view==AC_VIEW_MOD?mods[c->mod_bank%3]:views[c->view<=AC_VIEW_CONFIRM?c->view:0];
+ int fine=c->shift&&c->view==AC_VIEW_MOD&&c->mod_bank==3;
+ const char*name=fine?"LFO FINE":c->shift?"SHIFT":c->view==AC_VIEW_PARAM?title:c->view==AC_VIEW_MOD?mods[c->mod_bank%4]:views[c->view<=AC_VIEW_CONFIRM?c->view:0];
  ac_header(c,s,name,c->shift?AC_ORANGE:AC_INK);
- if(c->shift){
+ if(c->shift&&!fine){
   /* Paired shortcuts in two columns, then full-width long actions. */
   static const char*pk[10]={"GLOBE","PATCH","P1","P2","P3","P4","P6","P7","P8","P16"};
   static const char*pa[10]={"HOME","SAVE","LANES","SEQ","PARAM","MIXER","MASK","ROUTE","MOD","VIS"};
@@ -147,7 +148,7 @@ void ac_display_draw(const ac_controls*c,const ac_display_source*s){
  else if(c->view==AC_VIEW_GLOBAL||c->view==AC_VIEW_MOD||c->view==AC_VIEW_FX){unsigned field=c->view==AC_VIEW_GLOBAL?AC_D_GLOBAL:c->view==AC_VIEW_MOD?AC_D_MOD:AC_D_FX,bank=c->view==AC_VIEW_GLOBAL?c->global_page:c->view==AC_VIEW_MOD?c->mod_bank:0;
   for(unsigned k=0;k<8;k++)ac_row(s,c->lane,c->slot,k,field,(c->view==AC_VIEW_GLOBAL&&bank==5?48:bank*8)+k,"");
   if(c->view==AC_VIEW_GLOBAL){ac_textc(8,AC_LEGEND,144,AC_MUTED,globals[bank%6]);for(unsigned k=0;k<6;k++)ac_rect(164+k*12,AC_LEGEND+4,8,6,k==bank%6?AC_ORANGE:AC_SLATE);}
-  else ac_textc(8,AC_LEGEND,228,AC_MUTED,c->view==AC_VIEW_MOD?mods[bank%3]:"TRACK FX");}
+  else ac_textc(8,AC_LEGEND,228,AC_MUTED,c->view==AC_VIEW_MOD?mods[bank%4]:"TRACK FX");}
  else if(c->view==AC_VIEW_VIS){static const char*names[]={"OSCILLOSCOPE","SPECTRUM","VECTORSCOPE"};ac_textc(8,AC_ROW0,228,AC_MUTED,names[c->visualizer%3]);for(unsigned k=0;k<3;k++)ac_rect(200+k*12,AC_ROW0+4,8,6,k==c->visualizer%3?AC_ORANGE:AC_SLATE);
   if(used<64){ac_draw_command*p=&commands[used++];p->type=2;p->x=8;p->y=52;p->w=224;p->h=160;p->color=AC_PURPLE;p->text[0]=(char)c->visualizer;}}
  else if(c->view==AC_VIEW_SEQ){if(c->edit_pads){unsigned p=0;while(!(c->edit_pads&(1u<<p)))p++;static const char*fields[]={"NOTE","VELOCITY","GATE","PROBABILITY"};for(unsigned k=0;k<4;k++)ac_row(s,c->edit_lane[p],c->slot,k,AC_D_STEP_FIELD,c->edit_step[p]*4+k,fields[k]);ac_textc(8,AC_ROW0+4*AC_ROWH+12,144,AC_ORANGE,"EDIT STEP");ac_numberc(150,AC_ROW0+4*AC_ROWH+12,48,AC_INK,c->edit_step[p]+1);}

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import assert from 'node:assert/strict';
-import {Updater} from './fm1ota.js?v=progress1';
+import {Updater} from './fm1ota.js?v=known1';
 import {installStockSmk,installSmk} from './smk37-update.js?v=progress1';
 let cfg,sends,serves,confirms,phase,closed;
 const link=()=>({send(){sends++;return true;},async close(){closed++;}});

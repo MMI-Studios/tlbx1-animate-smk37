@@ -1,8 +1,11 @@
 # Animate control map
 
-This guide covers the new Animate-only firmware, not the preserved four-engine
-or Melodee experiments. The controls are connected to the shared audio runtime;
-physical validation is still outstanding.
+This guide covers one Animate instrument with a ten-lane sequencer. The controls
+are connected to the shared audio runtime. The owner reports the latest installed
+build works well with no further audio-processing issues so far (2026-11-30).
+Detailed acceptance of every control and patch-storage workflow is not recorded.
+The simulator was rebuilt with the slot-LFO addition on 2026-12-04; that addition
+has not yet been accepted on hardware.
 
 ## Startup and screen layout
 
@@ -55,10 +58,11 @@ On the hardware, press **PARA** to enter sound parameters:
 
 - Pads 1–4 select A–D.
 - Pad 5 opens X modulation; Pad 6 opens Y modulation.
-- The same six pads work from the modulation views, so returning to any slot is
-  one pad press. They also work from the randomization-mask view.
+- The same six pads work from the modulation views. On the new SLOT LFO page,
+  pads 1–4 change the selected slot while keeping its LFO page open; PARA returns
+  to sound parameters. They also work from the randomization-mask view.
 - **Shift + PARA** opens X modulation directly from any view. Existing
-  **Shift + Pad 8** also opens X modulation; arrows reach Y and the slot WT LFO.
+  **Shift + Pad 8** also opens X modulation; arrows reach Y, slot WT LFO and SLOT LFO.
 
 Startup loads different wavetables into A–D with identical volume and other slot
 settings. Navigation does not reset or randomize those settings. Named factory
@@ -91,6 +95,12 @@ slot controls.
 Pads 1–4 select slots A–D. Left/right switches between two knob banks. Faders
 1–4 control the selected slot's Attack, Decay, Sustain and Release.
 
+Release uses a cubic fader curve for finer short tails: approximately 0.16 s at
+25% travel, 1.25 s at 50%, 4.22 s at 75%, and 10 s at maximum. Attack, Decay
+and Sustain retain their existing mappings. Saved release values stay in
+seconds and are not remapped. These are full-level release durations; releasing
+from a lower envelope level shortens the linear fade. FX tails are separate.
+
 | Knob | Bank 1 | Bank 2 |
 | --- | --- | --- |
 | K1 | Wave (bank browser) | Wavetable LFO sync |
@@ -116,8 +126,8 @@ Changing the editing slot does not replace its sound or reset its values.
 - Shift + Pad 7 opens randomization routing. Left/right changes the step page;
   Shift + left/right switches routing control banks. Shift + Arp applies the
   selected randomization operation.
-- Shift + Pad 8 opens X modulation; left/right selects Vector X, Vector Y or the
-  selected slot's wavetable LFO.
+- Shift + Pad 8 opens X modulation; left/right cycles Vector X, Vector Y,
+  the selected slot's wavetable-position LFO and its targetable SLOT LFO.
 - Shift + Pad 16 opens the visualizer; left/right switches its view.
 - Shift + Note Repeat toggles Hold. Shift + Chord toggles wheel-to-XY routing.
 - GLOBE opens global pages; left/right switches pages and GLOBE returns to the
@@ -126,6 +136,62 @@ Changing the editing slot does not replace its sound or reset its values.
 The intended sound reference is the earlier Melodee Animate adaptation. New
 parameter access must preserve untouched preset sound. The four source choices
 are its original wavetable assets; arbitrary sample import is not implemented.
+
+## Targetable LFO per slot
+
+Press **Shift + PARA, then Left once** for SLOT LFO. Pads **1–4** select A–D
+without leaving this page. Each slot has its own independent LFO in addition to
+the existing wavetable-position LFO. PARA returns to that slot's sound controls.
+
+| Knob | Control |
+| --- | --- |
+| K1 | Target: any of the twenty logical slot parameters |
+| K2 | Sine, triangle, square, saw or sample-and-hold |
+| K3 | Rate, 0–20 Hz: 0.1 Hz per step; hold Shift for 0.01 Hz (used when Sync is off) |
+| K4 | Depth, 0–1; zero disables modulation |
+| K5 | Tempo sync on/off |
+| K6 | Division: 1/16, 1/8, 1/4, 1/3, 1/2, 1, 2 or 4 bars |
+| K7 | Phase offset, 0–1 cycle |
+| K8 | Inactive |
+
+For autopan, select PAN with K1 and raise K4; K3 changes its speed. Repeat for
+each slot, using different rates or phases for independent stereo movement.
+Depth 1 moves by up to half the target's full range on either side of its base
+value, clamped at the limits. Thus centred pan can sweep fully left/right.
+The base knob and step-lock values are retained; modulation is applied to the
+effective voice values. Discrete targets switch in steps, not crossfades.
+SOURCE REG switches among the four waves already loaded into RAM, as requested;
+it does not load entries from the 289-wave bank while rendering.
+
+The LFO runs once per 32-sample control block and is shared by all notes playing
+that slot. It is free-running, not retriggered by each key; depth zero freezes
+its phase. Preset/patch loading resets its running phase. Attack/decay/release
+targets affect the corresponding envelope stage rather than retriggering it.
+WT sync/division targets follow the existing position-LFO settings. In VOICE
+filter mode only slot A's filter targets affect sound, as explained below.
+
+New and older patches start with depth zero. Sound-patch and browser-project
+format 5 preserves all four LFO configurations and the global limiter choice;
+formats 1–4 remain loadable. Older firmware cannot read newly saved format-5
+files. Automatic voice shedding remains disabled. Modulating
+coefficient-heavy targets such as filters costs more than pan/level; hardware
+headroom at the owner's chosen polyphony remains to be measured.
+
+## Global output
+
+On **GLOBE → Audio**, K1 controls MASTER and **K3 selects LIMITER On/Off**.
+K4's **LIMIT RED %** is a read-only, instantaneous gain-reduction percentage:
+zero means no limiting; 50 means the limiter is halving the combined amplitude.
+These replace the fixed PCM BITS/SYNTH HZ readouts; audio stays 16-bit/44.1 kHz.
+The stereo-linked limiter affects the whole mix, so sustained slots can duck
+other slots when enabled. Off bypasses that envelope-controlled gain reduction;
+the final soft clipper remains and can still saturate an excessively hot mix.
+
+Output is fixed 6 dB lower than the preceding build (12 dB below the original
+donor mix), before limiting, at every MASTER setting. Bypass does not undo that
+attenuation. Limiter starts On and its choice saves with sound patches/browser
+projects. Formats 1–4 load with it On. This is not a separate remembered device
+preference: saving a patch stores the choice; boot starts protected.
 
 ## Filter mode
 

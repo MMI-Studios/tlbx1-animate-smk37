@@ -96,7 +96,7 @@ void ab_init(void){
  ak_tables_init();
  for(unsigned i=0;i<G_COUNT;i++)song.g[i]=GP[i].def;
  for(unsigned i=0;i<P_E0;i++)trk[0].p[i]=TP[i].def;
- song.master_q12=4096;ab_preset(0);
+ song.master_q12=4096;limiter_enabled=1;lim_env=LIM_T;limiter_gain=32768;ab_preset(0);
 }
 int ab_param_valid(uint32_t id,int value){if(id>=P_COUNT)return 0;const param_desc_t*d=track_desc(trk,id);return value>=d->min&&value<=d->max;}
 int ab_param(uint32_t id,int value){if(!ab_param_valid(id,value))return 0;trk[0].p[id]=value;return 1;}
@@ -109,12 +109,15 @@ uint32_t ab_note_on(uint32_t note,uint32_t vel){if(note>127||vel>127||!vel)retur
 uint32_t ab_owned_note_on(uint32_t note,uint32_t vel){if(trk[0].p[P_VOICE]!=V_POLY)return 0;bridge_owned_note=1;uint32_t h=ab_note_on(note,vel);bridge_owned_note=0;return h;}
 void ab_note_off(uint32_t handle){unsigned i=handle&15;voice_t*v=&trk[0].v[i];if(handle&&v->active&&v->age==(handle>>4)){v->gate=0;v->stage=3;}}
 int ab_polyphony(uint32_t n){if(n<1||n>NVOICE)return 0;for(unsigned i=0;i<NVOICE;i++)if(trk[0].v[i].active)return 0;bridge_polyphony=n;return 1;}
-int ab_render(int32_t*out,uint32_t frames){if(!out||frames%CTL)return 0;for(unsigned i=0;i<frames;i+=CTL)mix_block(out+i*2,CTL);return 1;}
+int ab_render(int32_t*out,uint32_t frames){if(!out||frames%CTL)return 0;for(unsigned i=0;i<frames;i+=CTL){slot_lfo_tick();mix_block(out+i*2,CTL);}return 1;}
 static int32_t bridge_output[256];
 int32_t *ab_output(void){return bridge_output;}
 uint32_t ab_active(void){uint32_t n=0;for(unsigned i=0;i<NVOICE;i++)n+=trk[0].v[i].active!=0;return n;}
 int ab_tempo(float bpm){if(!(bpm>=1.f&&bpm<=1000.f))return 0;bridge_tempo=bpm;song.g[G_BPM]=(int16_t)(bpm+.5f);return 1;}
 int ab_master(float gain){if(!(gain>=0.f&&gain<=1.f))return 0;song.master_q12=(uint32_t)(gain*4096.f+.5f);return 1;}
+int ab_limiter(unsigned enabled){if(enabled>1)return 0;limiter_enabled=enabled;return 1;}
+unsigned ab_limiter_get(void){return limiter_enabled;}
+float ab_limiter_reduction(void){return limiter_enabled?1.f-(float)limiter_gain/32768.f:0.f;}
 void ab_release_all(void){trk_all_off(trk);}
 int ab_voice_pitch(uint32_t handle,int32_t pitch100){if(!bridge_handle_valid(handle)||pitch100<0||pitch100>1270000)return 0;voice_t*v=&trk[0].v[handle&15];int32_t p=pitch100*16/10000,r=pitch100*16-p*10000;v->pitch16=v->pitch_cur=p;v->scale_fine=r*2367/1600000;return 1;}
 void ab_pitch_bend(int value){value=clamp(value,-8192,8191);trk[0].bend_raw=value;midi_bend_target[0]=value*512/(value<0?8192:8191);}

@@ -110,8 +110,14 @@ async function handshake(link, tries = 3) {
   return null;
 }
 
+// Only the SMK's own MIDI port names are ever opened or queried: the running
+// firmware ("Melodee", "Melodee In"/"Melodee Out", or stock "SMK-37 ...") and its
+// RAM updater ("Melodee Update"). Other interfaces' ports (virtual ports, other
+// synths) are never touched, and cannot slow the search for the updater.
+// Windows prefixes "2- " etc. when two devices share a name.
+export const SMK_PORT_NAMES = /^(?:\d+- )?(?:Melodee(?: In| Out| Update)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i;
 export class Updater {
-  constructor(access, log, portPattern = /fm-1|felucca|sloop|melodee|doom|gamedude|nesynth|ota|composite|sinco|usb-midi/i) {
+  constructor(access, log, portPattern = SMK_PORT_NAMES) {
     this.access = access;
     this.log = log || (() => {});
     this.portPattern = portPattern;
@@ -137,8 +143,9 @@ export class Updater {
   // Probe one output at a time, listening on every input. macOS can label
   // the loader's input and output differently. Discovery sends identity only.
   async findAny(filter, {probeMs=700, openMs=1500, deadline=Infinity}={}) {
-    const inputs=[...this.access.inputs.values()].filter(p=>p.state!=='disconnected');
-    const outputs=[...this.access.outputs.values()].filter(p=>p.state!=='disconnected');
+    const known=p=>p.state!=='disconnected'&&this.portPattern.test(p.name||'');
+    const inputs=[...this.access.inputs.values()].filter(known);
+    const outputs=[...this.access.outputs.values()].filter(known);
     const opened=new Set(), listeners=[], matches=[];
     let querying=null, selected=null;
     const bounded=(operation,ms)=>new Promise((resolve,reject)=>{

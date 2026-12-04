@@ -185,9 +185,10 @@ static ANIMATE_HOT void ak_prepare(track_t *t, voice_t *v, uint32_t n, const vmo
         uint32_t masks = bridge_masks[q] | bridge_lock_masks[vi][q];
         float vals[20];
         const bridge_coefficients_t *cf = 0;
-        if (masks) {
+        if (masks || slot_lfo_config[q][3] != 0) {
             for (unsigned k = 0; k < 20; k++)
                 vals[k] = (bridge_lock_masks[vi][q] & (1u << k)) ? bridge_locks[vi][q][k] : bridge_values[q][k];
+            masks = slot_lfo_apply(q, vals, masks);
             cf = bridge_coefficients_get(q, vals, masks);
         }
         unsigned src = (masks & 1u) ? (unsigned)vals[0] : (unsigned)p[0];
@@ -261,7 +262,7 @@ static ANIMATE_HOT void ak_prepare(track_t *t, voice_t *v, uint32_t n, const vmo
         s->active = (g0 > AK_GAIN_FLOOR || g1 > AK_GAIN_FLOOR) && !(st->stage == 3 && e == 0);
         /* Filter: the same choice as before for this slot's parameters. */
         s->filter = AK_FILTER_NONE;
-        if (!(bridge_masks[q] & (1u << 20))) {
+        if (!(masks & (1u << 20))) {
             if (masks & (7u << 13)) {
                 unsigned type = (unsigned)vals[13];
                 s->fstate = bridge_filter[vi][q];

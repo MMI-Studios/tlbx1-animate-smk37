@@ -1,5 +1,35 @@
 # Animate hardware performance investigation
 
+## Slot-LFO candidate (2026-12-04)
+
+The new four slot LFOs advance once per 32-sample block, shared by voices.
+Zero depth bypasses effective-value changes and preserves exact fresh-process
+PCM in regression fixtures. Configurations use 112 bytes; phase/noise/output
+state adds 48 bytes. Each saved patch/project gains 112 bytes. The SMK image is
+435028 bytes, 1680 bytes above the accepted baseline. The build retains 159328
+bytes of audio-resource arena (minimum 155648). LFO render functions and their
+192 bytes of range/division constants are mapped into SRAM, verified in symbols.
+Serial/parallel PCM with all four LFOs enabled matches exactly.
+
+This is a build and host-test result, not a hardware CPU measurement. Targets
+that change filter/pitch/envelope coefficients can cause additional coefficient
+cache misses; pan and level do not change those keys. Hardware timing with
+four/eight held notes and four active LFOs remains the next check. Automatic
+voice shedding, output gain and existing CPU pairing are unchanged.
+
+## Accepted hardware status (2026-12-01)
+
+The owner reports the installed dd34b507... build works well, with no further
+audio-processing issues so far. It includes slower scanning, silent-slot skip,
+optional SLOT/VOICE filtering, lower pre-limiter output and a 1–8 voice limit
+(default 4). Automatic voice shedding stays off. See [HARDWARE_BUILD.md](HARDWARE_BUILD.md)
+for the current architecture and [INSTALL.md](INSTALL.md) for artifact hashes.
+
+The dated investigation below preserves earlier designs, failures and estimates.
+It is not evidence of a current failure or a complete maximum-workload benchmark.
+The current renderer pairs voices across cores; whole-block offload descriptions
+later in this document refer to the superseded implementation.
+
 ## Unified block-rate kernel with parallel voices (2026-11-07)
 
 Root cause of the polyphony ceiling: the per-sample Animate loop did all four
@@ -29,9 +59,9 @@ voice jobs) and CPU1 TIMEOUTS. A failed join drops that voice's block, never
 re-renders it.
 
 
-## Measured failure
+## Historical measured failure before the current baseline
 
-Owner's latest installed-candidate capture: 2 voices, total 2916 us,
+Owner's earlier candidate capture: 2 voices, total 2916 us,
 render 1835 us, scanner 1032 us, USB 12 us, other 37 us. Guard threshold
 2466 us; nominal 128-frame/44.1 kHz deadline approximately 2902 us.
 These are triggering-buffer measurements, not a benchmark of maximum polyphony.

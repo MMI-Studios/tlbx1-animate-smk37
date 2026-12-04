@@ -148,6 +148,8 @@ static void track_dist(track_t *t, int32_t *b, uint32_t n)
  * get quieter instead of crushed. */
 #define LIM_T 18000
 static int32_t lim_env = LIM_T;
+static volatile uint32_t limiter_enabled = 1;
+static volatile int32_t limiter_gain = 32768;
 static volatile uint8_t fx_lowcut;     /* settings: 1 LOWCUT 12 dB/oct ~110 Hz, 2 BASS+ (the small speaker):
                                         * 12 dB/oct ~220 Hz plus the harmonics of the bass (spk_bass) */
 static int32_t lc_l1, lc_l2, lc_r1, lc_r2, dc_l, dc_r, dce_l, dce_r;
@@ -216,8 +218,10 @@ static inline void master_out(int32_t *l, int32_t *r)
         lim_env += (a - lim_env) >> 2;
     else if (lim_env > LIM_T)
         lim_env -= ((lim_env - LIM_T) >> 12) + 1;
-    if (lim_env > LIM_T) {
+    limiter_gain = 32768;
+    if (limiter_enabled && lim_env > LIM_T) {
         int32_t g = (int32_t)(((uint32_t)LIM_T << 15) / (uint32_t)lim_env);   /* < 32768 */
+        limiter_gain = g;
         *l = ((*l >> 4) * g) >> 11;                      /* >> 4 first: |l| may be far above Q15 */
         *r = ((*r >> 4) * g) >> 11;
     }
@@ -815,13 +819,14 @@ static void mix_part(track_t *t, uint32_t n)
         mod_end(t);                                     /* the stored values back */
 }
 
-/* the master with the FX layer's effects between its level and master_out (perform.c) */
+/* Fixed -12 dB relative to the donor mix, independent of limiter bypass.
+ * The master with the FX layer's effects between its level and master_out. */
 static __attribute__((noinline)) void perf_master(int32_t *out, uint32_t n)
 {
     uint32_t i;
     for (i = 0; i < n; i++) {
-        mix_l[i] = (((mix_l[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 10;
-        mix_r[i] = (((mix_r[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 10;
+        mix_l[i] = (((mix_l[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 11;
+        mix_r[i] = (((mix_r[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 11;
     }
     perf_block(mix_l, mix_r, n);
     for (i = 0; i < n; i++) {
@@ -858,8 +863,8 @@ static void mix_block(int32_t *out, uint32_t n)
         return;
     }
     for (i = 0; i < n; i++) {
-        int32_t l = (((mix_l[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 10;
-        int32_t r = (((mix_r[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 10;
+        int32_t l = (((mix_l[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 11;
+        int32_t r = (((mix_r[i] + wet[i]) >> 3) * (int32_t)song.master_q12) >> 11;
         master_out(&l, &r);
         out[2u * i] = l;
         out[2u * i + 1u] = r;

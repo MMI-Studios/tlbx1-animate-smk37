@@ -15,7 +15,7 @@ def main():
   run([os.environ.get('ZIG', 'zig'),'cc','-target','wasm32-freestanding','-O2','-DAB_FREESTANDING=1','-fno-builtin','-nostdlib','-Wl,--no-entry','-Wl,-z,stack-size=0x10000','-Wl,--initial-memory=0x200000','-Wl,--max-memory=0x200000',*[f'-Wl,--export={x}' for x in names],*inc,ROOT/'src/baseline/bridge.c',ROOT/'src/animate_math.c','-o',OUT/'animate-bridge.wasm'],env=env)
   return
  for name in ['candidate','reference','ownership']:
-  run(['cc','-std=gnu11','-O2','-fwrapv',*inc,ROOT/f'tests/bridge_{name}.c',ROOT/'src/animate_math.c','-lm','-o',OUT/name])
+  run(['cc','-std=gnu11','-O2','-fwrapv',*(['-DAF_REFERENCE_MASTER_ATTENUATION=1'] if name=='reference' else []),*inc,ROOT/f'tests/bridge_{name}.c',ROOT/'src/animate_math.c','-lm','-o',OUT/name])
  for preset in range(6):
   a=run([OUT/'reference',preset],capture_output=True).stdout
   b=run([OUT/'candidate',preset],capture_output=True).stdout

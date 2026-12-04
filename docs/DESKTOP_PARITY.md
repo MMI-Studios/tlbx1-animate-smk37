@@ -1,5 +1,12 @@
 # Desktop Animate inventory and proposed firmware contract
 
+This is a historical design inventory, not the current delivery checklist.
+The firmware now provides one Animate instrument, ten live sequencing lanes
+and a 289-wave bank. The owner reports working hardware audio on the build
+installed 2026-11-30. See [README.md](../README.md) for current capabilities,
+remaining extensions and the outstanding simulator rebuild. Earlier planning
+and validation statements below describe their original audit scope.
+
 **Sound-reference correction,2026-11-05:** owner requires the preserved Melodee
 Animate adaptation's sound with desktop-style access. This inventory does not
 authorize replacing DSP/envelopes/defaults. See [SOUND_CONTRACT.md](SOUND_CONTRACT.md).
@@ -9,8 +16,8 @@ Status: **desktop control inventory, not the sonic baseline specification.**
 The owner subsequently confirmed one ten-lane instrument and the same four real
 wavetables from the earlier Melodee adaptation; that adaptation is the sound
 reference. Independent state kernels are described in [STATE_KERNEL.md](STATE_KERNEL.md).
-Audio/UI integration and the dedicated 982 build are now implemented; physical
-hardware validation remains pending. See the project README and installation
+Audio/UI integration and the dedicated 982 build are implemented; the current
+owner audio report does not establish every detailed acceptance case. See the project README and installation
 guide for current delivered behavior and limitations. The metadata C files describe observed
 desktop controls. They do not implement an engine, sequencer, asset loader,
 hardware UI, randomization, persistence, or a parameter codec. Passing their
@@ -209,7 +216,7 @@ validation, before committing the representation. Preserve the existing64KiB
 reserve unless a separately justified and approved memory architecture replaces
 it. The new project has no measured CPU, memory, audio or hardware results yet.
 
-## Validation status
+## Historical validation status of the initial inventory
 
 The initial audit implemented descriptive parameter metadata and its consistency test.
 The focused C11 metadata test passed with `-Wall -Wextra -Werror` and

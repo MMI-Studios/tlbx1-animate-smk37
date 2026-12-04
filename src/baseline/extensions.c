@@ -24,7 +24,9 @@ static void bridge_native_values(unsigned s,float v[20]){
  v[10]=v[11]=w[0]/127.f;v[12]=w[1]/127.f;v[13]=1;v[14]=p[3]/127.f;v[15]=p[4]*.95f/127.f;
  v[16]=bridge_seconds(p[6]);v[17]=bridge_seconds(p[7]);v[18]=p[8]/127.f;v[19]=bridge_seconds(p[9]);
 }
+static void slot_lfo_reset(void);
 static void bridge_extensions_reset(void){
+ slot_lfo_reset();
  memset(bridge_masks,0,sizeof bridge_masks);memset(bridge_lock_masks,0,sizeof bridge_lock_masks);
  bridge_vector_x=trk[0].p[P_E0]/127.f;bridge_vector_y=trk[0].p[P_E1]/127.f;bridge_vector_override=0;
  memset(bridge_vector_lfo_masks,0,sizeof bridge_vector_lfo_masks);
@@ -72,5 +74,6 @@ int ab_vector_lfo(unsigned axis,unsigned field,float value){if(axis>1||field>4||
 float ab_vector_lfo_get(unsigned axis,unsigned field){return axis<2&&field<5?bridge_vector_lfo[axis][field]:0;}
 unsigned ab_vector_lfo_mask(unsigned axis){return axis<2?bridge_vector_lfo_masks[axis]:0;}
 int ab_vector_lfo_mask_set(unsigned axis,unsigned mask){if(axis>1||mask&~31u)return 0;bridge_vector_lfo_masks[axis]=mask;return 1;}
+#include "slot_lfo.c"
 #include "extended_render.c"
 #include "voice_kernel.c"

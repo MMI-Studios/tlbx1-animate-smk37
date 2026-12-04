@@ -15,6 +15,12 @@ subprocess.run(['cc', '-std=gnu11', '-O2', '-fwrapv', '-I'+str(ROOT/'src'),
                 str(ROOT/'tests/host_voice_test.c'), str(ROOT/'src/animate_math.c'),
                 '-o', str(host)], check=True)
 subprocess.run([str(host)], check=True)
+limiter = OUT / 'limiter-test'
+subprocess.run(['cc', '-std=gnu11', '-O2', '-fwrapv', '-I'+str(ROOT/'src'),
+                '-I'+str(DONOR/'firmware/src'), '-I'+str(DONOR/'build/gen'),
+                str(ROOT/'tests/limiter_test.c'), str(ROOT/'src/animate_math.c'),
+                '-o', str(limiter)], check=True)
+subprocess.run([str(limiter)], check=True)
 for hardware in [False, True]:
     visual = OUT / ('visual-hardware-test' if hardware else 'visual-simulator-test')
     subprocess.run(['cc', '-std=gnu11', '-O2', *(['-DAF_HARDWARE=1'] if hardware else []),
@@ -31,13 +37,16 @@ subprocess.run(['cc', '-std=gnu11', '-O2', '-fwrapv', '-pthread',
                 str(ROOT/'tests/render_worker_test.c'), '-o', str(worker)], check=True)
 assert subprocess.check_output([str(worker),'0']) == subprocess.check_output([str(worker),'1'])
 print('PASS serial/parallel-voice runtime PCM identical: eight notes, source edits, filters, pan and transport')
-for suite in ['runtime', 'patch']:
+for suite in ['runtime', 'patch', 'slot_lfo', 'release']:
     target = OUT / (suite+'-test')
     subprocess.run(['cc', '-std=gnu11', '-O2', '-fwrapv', '-I'+str(ROOT/'src'),
                     '-I'+str(DONOR/'firmware/src'), '-I'+str(DONOR/'build/gen'),
                     *[str(ROOT/'src'/(s+'.c')) for s in sources],
                     str(ROOT/'tests'/(suite+'_test.c')), '-o', str(target)], check=True)
     subprocess.run([target], check=True)
+    if suite == 'slot_lfo':
+        assert subprocess.check_output([target, 'baseline']) == subprocess.check_output([target, 'disabled'])
+        print('PASS zero-depth slot LFO settings preserve exact fresh-process PCM')
 for preset in range(6):
     reference = subprocess.check_output([exe, str(preset), 'r'])
     actual = subprocess.check_output([exe, str(preset)])
