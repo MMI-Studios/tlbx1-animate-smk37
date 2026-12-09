@@ -17,7 +17,10 @@ static void af_store_probe(void){uint8_t trim[556],block[256];uint32_t f=irq_sav
  if(!smk37_flash_supported_id(id)||af_flash_read(0,0xc1000,trim,sizeof trim)||!smk37_trim_keys_valid(trim,sizeof trim))return;
  uint32_t c=~0u;for(unsigned a=0;a<0x4000;a+=256){if(af_flash_read(0,a,block,256))return;c=af_store_crc_step(c,block,256);}if(~c!=SMK37_PUBLIC_HEAD_CRC)return;
  af_store_device=1;(void)af_storage_mount(&af_store,~af_store_crc_step(~0u,trim,sizeof trim));af_patch_slots(af_storage_slots(&af_store));
- uint32_t poly;if(af_storage_setting_load(&af_store,AF_SETTING_POLYPHONY,&poly)==AF_STORE_OK){fm1_irq_off();(void)af_polyphony_restore(poly);fm1_irq_on();}}
+ uint32_t poly;if(af_storage_setting_load(&af_store,AF_SETTING_POLYPHONY,&poly)==AF_STORE_OK){fm1_irq_off();(void)af_polyphony_restore(poly);fm1_irq_on();}
+ uint32_t ch;if(af_storage_setting_load(&af_store,AF_SETTING_MIDI_CHANNEL,&ch)==AF_STORE_OK){fm1_irq_off();(void)af_midi_channel_restore(ch);fm1_irq_on();}
+ uint32_t sync;if(af_storage_setting_load(&af_store,AF_SETTING_MIDI_CLOCK,&sync)==AF_STORE_OK){fm1_irq_off();(void)af_midi_clock_restore(sync);fm1_irq_on();}
+ if(af_storage_setting_load(&af_store,AF_SETTING_MIDI_TRANSPORT,&sync)==AF_STORE_OK){fm1_irq_off();(void)af_midi_transport_restore(sync);fm1_irq_on();}}
 static void af_store_pause(void){fm1_irq_off();af_storage_busy=1;memset(smk37_dma,0,sizeof smk37_dma);fm1_irq_on();}
 static void af_store_resume(void){fm1_irq_off();af_storage_busy=0;fm1_irq_on();}
 static void af_store_service(void){unsigned op=af_patch_pending();if(!op)return;unsigned id=af_patch_request_id(),slot=af_patch_slot(),bytes=af_patch_bytes();int rc=AF_STORE_UNOWNED;
@@ -26,10 +29,17 @@ static void af_store_service(void){unsigned op=af_patch_pending();if(!op)return;
  unsigned mask=af_storage_slots(&af_store);fm1_irq_off();af_patch_slots(mask);af_patch_complete(id,op==AF_PATCH_SAVE?rc==0:rc>0,op==AF_PATCH_LOAD&&rc>0?(unsigned)rc:bytes);fm1_irq_on();}
 /* Persist POLYPHONY once it has settled for 1.5 s and no voice sounds (the write
  * pauses audio). Owned storage only: never claims, initializes or erases slots. */
-static unsigned af_poly_seen,af_poly_saved;static uint32_t af_poly_at;
-static void af_setting_service(uint32_t ms){unsigned changes=af_polyphony_changes();
- if(changes!=af_poly_seen){af_poly_seen=changes;af_poly_at=ms;return;}
- if(changes==af_poly_saved||ms-af_poly_at<1500u||!af_store_device||!af_store.mounted||af_patch_pending()||ab_active())return;
- af_store_pause();int rc=af_storage_setting_save(&af_store,AF_SETTING_POLYPHONY,af_polyphony());af_store_resume();
- if(rc!=AF_STORE_IO)af_poly_saved=changes;else af_poly_at=ms;}
+/* MIDI CHANNEL is persisted the same way. */
+typedef struct {unsigned seen,saved;uint32_t at;} af_setting_watch;
+static af_setting_watch af_poly_watch,af_midi_watch,af_clock_watch,af_transport_watch;
+static int af_setting_settle(af_setting_watch*w,unsigned changes,uint32_t key,uint32_t value,uint32_t ms){
+ if(changes!=w->seen){w->seen=changes;w->at=ms;return 0;}
+ if(changes==w->saved||ms-w->at<1500u||!af_store_device||!af_store.mounted||af_patch_pending()||ab_active())return 0;
+ af_store_pause();int rc=af_storage_setting_save(&af_store,key,value);af_store_resume();
+ if(rc!=AF_STORE_IO)w->saved=changes;else w->at=ms;return 1;}
+static void af_setting_service(uint32_t ms){
+ if(af_setting_settle(&af_poly_watch,af_polyphony_changes(),AF_SETTING_POLYPHONY,af_polyphony(),ms))return;
+ if(af_setting_settle(&af_midi_watch,af_midi_channel_changes(),AF_SETTING_MIDI_CHANNEL,af_midi_channel(),ms))return;
+ if(af_setting_settle(&af_clock_watch,af_midi_clock_changes(),AF_SETTING_MIDI_CLOCK,af_midi_clock(),ms))return;
+ (void)af_setting_settle(&af_transport_watch,af_midi_transport_changes(),AF_SETTING_MIDI_TRANSPORT,af_midi_transport(),ms);}
 #include "storage_protocol.h"

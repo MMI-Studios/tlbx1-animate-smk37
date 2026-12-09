@@ -29,6 +29,9 @@ int af_storage_load(af_storage *store,unsigned slot,void *data,unsigned capacity
 /* Device settings: append-only 16-byte records after the ownership header in the
  * marker sector (never touches patch slots). Only on a mounted (owned) store. */
 #define AF_SETTING_POLYPHONY 1u
+#define AF_SETTING_MIDI_CHANNEL 2u
+#define AF_SETTING_MIDI_CLOCK 3u
+#define AF_SETTING_MIDI_TRANSPORT 4u
 #define AF_SETTING_RECORDS ((4096u-256u)/16u)
 int af_storage_setting_load(af_storage *store,uint32_t key,uint32_t *value);
 int af_storage_setting_save(af_storage *store,uint32_t key,uint32_t value);

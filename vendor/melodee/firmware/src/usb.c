@@ -194,6 +194,11 @@ static const uint8_t CFG_DESC[] = {
 };
 typedef char cfg_len_ok[sizeof CFG_DESC == CFG_LEN ? 1 : -1];
 static const uint8_t STR0[4] = {4, 3, 0x09, 0x04};
+#ifdef USB_STRINGS_OVERRIDE
+/* TLBX: product-specific manufacturer/product/audio names (STR1..STR4),
+ * generated per firmware; the loader picks its own STR2 via MELODEE_LOADER. */
+#include USB_STRINGS_OVERRIDE
+#else
 static const uint8_t STR1[] = {26, 3, 'E', 0, 'l', 0, 'l', 0, 'i', 0, 'c', 0, ' ', 0, 'S', 0, 't', 0, 'u', 0, 'd', 0,
                                'i', 0, 'o', 0};
 #ifdef MELODEE_LOADER
@@ -206,6 +211,9 @@ static const uint8_t STR2[] = {16, 3, 'M', 0, 'e', 0, 'l', 0, 'o', 0, 'd', 0, 'e
 static const uint8_t STR3[] = {24, 3, 'M', 0, 'e', 0, 'l', 0, 'o', 0, 'd', 0, 'e', 0, 'e', 0, ' ', 0, 'O', 0, 'u', 0,
                                't', 0};
 static const uint8_t STR4[] = {22, 3, 'M', 0, 'e', 0, 'l', 0, 'o', 0, 'd', 0, 'e', 0, 'e', 0, ' ', 0, 'I', 0, 'n', 0};
+#endif
+#endif /* USB_STRINGS_OVERRIDE */
+#if MELODEE_USB_AUDIO
 static uint8_t ua_cfg[sizeof CFG_DESC];                 /* the configuration as sent (usb_audio.c ua_cfg_build) */
 static uint16_t ua_cfg_len;
 #endif
@@ -259,6 +267,12 @@ static int get_desc(uint32_t wvalue, const uint8_t **d, uint16_t *l)
 }
 
 /* ---------------------------------------------------------- the SIE --- */
+#ifdef USB_DIAG
+static volatile uint32_t ud_sie_dead, ud_attaches;   /* TLBX diag: SIE judged dead (usb.up 1->0), successful usb_start */
+#define UD_SIE_DEAD() do { if (usb.up) ud_sie_dead++; } while (0)
+#else
+#define UD_SIE_DEAD() do { } while (0)
+#endif
 static void sie_wr(uint32_t r, uint32_t v)
 {
     uint32_t n = 20000;
@@ -269,8 +283,10 @@ static void sie_wr(uint32_t r, uint32_t v)
         ;
     if (n)
         usb.timeouts = 0;                               /* consecutive failures only */
-    else if (++usb.timeouts > 50u)
+    else if (++usb.timeouts > 50u) {
+        UD_SIE_DEAD();
         usb.up = 0;                                     /* SIE dead (no clock?): stop polling it */
+    }
 }
 
 static uint32_t sie_rd(uint32_t r)
@@ -281,8 +297,10 @@ static uint32_t sie_rd(uint32_t r)
     fm1_usb_sie_rd_start(r);
     while (!fm1_usb_sie_done())
         if (!--n) {
-            if (++usb.timeouts > 50u)
+            if (++usb.timeouts > 50u) {
+                UD_SIE_DEAD();
                 usb.up = 0;
+            }
             return 0;
         }
     usb.timeouts = 0;
@@ -725,6 +743,13 @@ static void ota_frame_done(void)
 }
 #endif
 
+#ifdef USB_DIAG
+/* TLBX diagnostic (Animate USB TX page): EP1 IN completions, polls blocked by a
+ * still-pending packet, last TXCSR1, first bytes of the last armed packet and
+ * experimental re-arms of a packet left uncollected for ~100 ms. */
+static volatile uint32_t ud_tx_done, ud_tx_blocked, ud_txcsr, ud_resends, ud_pending_polls, ud_last_n;
+static volatile uint8_t ud_bytes[9];
+#endif
 static void ep1_tx(void)
 {
     uint32_t csr, n = 0;
@@ -737,6 +762,21 @@ static void ep1_tx(void)
 #endif
     sie_wr(S_INDEX, 1);
     csr = sie_rd(S_TXCSR1);
+#ifdef USB_DIAG
+    ud_txcsr = csr;
+    if (csr & 0x01u) {
+        ud_tx_blocked++;
+        if (++ud_pending_polls >= 200u && ud_last_n) { /* ~100 ms at 2 kHz: flush and re-arm the same packet */
+            sie_wr(S_TXCSR1, (csr | 0x08u) & ~0x01u);
+            fm1_usb_ep_send(1, ep1tx, ud_last_n);
+            sie_wr(S_TXCSR1, sie_rd(S_TXCSR1) | 0x01u);
+            ud_resends++;
+            ud_pending_polls = 0;
+        }
+        return;
+    }
+    ud_pending_polls = 0;
+#endif
     if (csr & 0x01u)
         return;                                         /* previous packet still pending */
     if (csr & 0x80u)
@@ -768,6 +808,10 @@ static void ep1_tx(void)
     }
     if (!n)
         return;
+#ifdef USB_DIAG
+    for (uint32_t k = 0; k < 9u; k++) ud_bytes[k] = ep1tx[k];
+    ud_last_n = n;
+#endif
     fm1_usb_ep_send(1, ep1tx, n);
     sie_wr(S_TXCSR1, sie_rd(S_TXCSR1) | 0x01u);
     usb.tx_pkts++;
@@ -891,6 +935,10 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
         sie_wr(S_INTRTX1E, 0x01);
         sie_wr(S_INTRRX1E, 0);
     }
+#ifdef USB_DIAG
+    if (it & 0x02u)
+        ud_tx_done++;                                   /* EP1 IN packet collected by the host */
+#endif
     if (it & 0x01u)
         ep0_service();
     if (ir & 0x02u)
@@ -931,6 +979,10 @@ static void usb_start(void)                             /* boot, or main-loop re
     sie_wr(S_INTRRX2E, 0);
     fm1_usb_ep_enable(0x1Fu);
     usb.up = usb.timeouts < 3u;                         /* a dead SIE leaves USB off */
+#ifdef USB_DIAG
+    if (usb.up)
+        ud_attaches++;
+#endif
 }
 
 /* Powered on without a cable, the SIE does not answer and usb_start leaves

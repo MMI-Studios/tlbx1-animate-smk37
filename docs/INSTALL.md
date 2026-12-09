@@ -8,7 +8,267 @@ audio-processing issues so far on the current build. Detailed storage and
 peripheral acceptance remains separate. The simulator was rebuilt for the new
 slot-LFO candidate below.
 
-## Candidate: finer release fader (2026-12-04)
+## Candidate 2026-12-09e: About page "BUILD 7" and website
+
+About page: build number on its own line below the version (BUILD 7), website
+**tlbx.mmistudios.io**. Supersedes 2026-12-09d. Reproducible; tests pass. Not
+tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (438368 bytes) | `183315e4899125da497a2f9b6b83db401441143c8eab863539598f614216101f` |
+| `animate-update.bin` | `e4073b2bcde0564abde4774ca317e216419a147e05010200b4aba0946908d5eb` |
+| `Animate-SMK-37-Pro_982.fwsc` | `c7738d2bed75599bcd35ffec27581e55dae545855bc5de7cd777766731ab6087` |
+| `Animate-SMK-37_982.fwsc` | `5a501d6d1668e03ad60db4f4160bd8ff9f0b23224a7af114353c6192a5801ebd` |
+
+## Candidate 2026-12-09d: "BUILD 6": Global About page
+
+Global gains a read-only **About** page just before Overload (Overload stays Left
+once from Audio; About is Left twice): name, version, firmware ID, MMI Studios /
+Richard Bakos, Melodee credits, GPL-3.0, tlbx.mmistudios.io. Includes every
+earlier change. Reproducible; tests pass (About drawn within the command budget).
+Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (438368 bytes) | `fa73bd56a3d766e0af307eede8e82057152f50c53d79650c183c0ef0794e763c` |
+| `animate-update.bin` | `b8909a1846b83a7e3425ec082c8861467c107e02eea14b677629740fcbd9abd5` |
+| `Animate-SMK-37-Pro_982.fwsc` | `488e77b1254c0eb7d58d69078184d0c0d9c903c4cfb1a5db00137406e03342b5` |
+| `Animate-SMK-37_982.fwsc` | `311c9d4f4d200894ccfc7da2e2f264bbad85046427727869867dd0c6a798bd05` |
+
+## Updater pages: all TLBX-1 names (2026-12-09)
+
+Void-Seed, FMMI and MonoMI now report "TLBX-1 Void-Seed / FMMI / MonoMI SMK37".
+All four updater pages accept every TLBX-1 name (plus Melodee and SMK-37), so any
+firmware can be installed over any other. Animate firmware unchanged (BUILD 5,
+raw 9877b6a0…, portable d60922bc…); only its updater web files changed (cache
+query ?v=names2). Ctrl+F5 the update page.
+
+## Candidate: MIDI CLOCK + TRANSPORT, "BUILD 5" (2026-12-08)
+
+Global Scale page adds **MIDI CLOCK** (INT / MIDI IN) and **TRANSPORT** (OFF / ON)
+next to MIDI CHANNEL; incoming USB MIDI clock (24 ppqn) can drive the sequencer
+step-for-tick and set TEMPO; Start / Continue / Stop drive play. Device settings,
+persisted like POLYPHONY. Normal settings otherwise (diagnostics off, second
+core and USB audio on). Reproducible; host suites pass, incl. a sync test (Start
+waits for the first tick, 6 ticks per step at division 4, tempo from 928-sample
+ticks ≈ 119 BPM, Stop / Continue, transport off ignores Start). Keyboard →
+computer MIDI still parked.
+Owner hardware report 2026-12-09: a 17½-minute jam, multiple recorded takes,
+FL Studio sending clock and transport to the SMK-37 (Animate) and an Elektron
+Syntakt; sync "damn near perfect", everything stayed in time.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (438064 bytes) | `9877b6a0bc1eddc48ddb191313beda79d2d97efcb4e347c4095f4c967e3b828f` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `d60922bcb000e767383c1ec8b75fae1605d12284848c296ffc6a5b3168af6546` |
+| `Animate-SMK-37-Pro_982.fwsc` | `ba96da1f65cab2d581d70ac0376786e1a0a2aacf8da41a7c775cafd2a1a9cbaf` |
+| `Animate-SMK-37_982.fwsc` | `e05f069c62d8a66c97bd57c22b717933f28a7cc8487d3d0723c808c06598f37a` |
+
+## Candidate: normal "BUILD 4" (2026-12-08)
+
+Everyday build after the parked USB MIDI out investigation: default settings
+(USB diagnostics off, second core on, USB audio on, USB serviced by the 2 kHz
+timer). Includes USB MIDI out code and the Global MIDI CHANNEL setting (Scale
+page) from BUILD 3; keyboard -> computer MIDI still does not arrive (see
+docs/USB_MIDI_OUT_INVESTIGATION.md). Home shows BUILD 4. Reproducible; host
+suites pass. Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (437072 bytes) | `f45588ca9a3bd728eb6e71ef2db2fbcd3a7e03e5f32fef392b5e330568e31ee8` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `08667c6e45bde950295e326e9a5fa061053d8ac36fb3e20cf4cdee12f6c2fdb1` |
+| `Animate-SMK-37-Pro_982.fwsc` | `8ee36e74da6102d8c62fa75177d3da06de63c57e0ce5c6db687c6f2ffc9cf535` |
+| `Animate-SMK-37_982.fwsc` | `902b1805cb5e6dcbbb289ff113fb35c31a5152326fb3cf2bf6f5a0159c44bddd` |
+
+## Diagnostic candidate: "BUILD 3F", USB polled from the main loop (2026-12-08)
+
+3E (CPU1 off, USB audio off) still failed on Android and in FL Studio. 3F adds
+`AF_USB_TIMER=0` (FELUCCA_UAC=0): USB is polled from the main loop like the RAM
+updater instead of the 2 kHz TIMER5 interrupt. Built with `AF_USB_TIMER=0
+AF_USB_DIAG=1 AF_DUAL_CORE=0 AF_USB_AUDIO=0`. Reproducible. Not tested on
+hardware. See docs/USB_MIDI_OUT_INVESTIGATION.md. Temporary.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (430240 bytes) | `0fe4967511f386cb6caeb16bea3c9b71f5b0babcf39393e57cf8c0b4a86c9f31` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `b6fa608efd5ea671f90910e97c70ecdaf0002505927a9f22e547deb1df91a690` |
+| `Animate-SMK-37-Pro_982.fwsc` | `51eb40aab66253523972d740198b635c48891da6a07f3c31deb88011e8c9c118` |
+| `Animate-SMK-37_982.fwsc` | `0f0c5eee5889a0533567ec32f7cf08c47030fb195dfdaf94d7fefbc492b0737d` |
+
+## Diagnostic candidate: "BUILD 3E", second core and USB audio off (2026-12-08)
+
+BUILD 3D counters on the phone: ATTACHES 1, SIE DEAD 0, SUSPENDS 0, USB RESETS 8,
+SETUPS 150, USB TX PKTS 6, TXCSR 03, RESENDS 843: the keyboard never leaves the
+bus; the host resets it because EP1 IN data is never collected (same stuck
+state as on Windows). Receive works, so the fault is the running firmware's
+send side; the RAM updater (same usb.c, nothing else running) always delivers.
+3E = 3D built with `AF_USB_DIAG=1 AF_DUAL_CORE=0 AF_USB_AUDIO=0`: closest to the
+updater's conditions. MIDI-only USB (no Out/In audio devices); fewer voices.
+Test: MIDI Scope on the phone (notes, no drops?) and FL Studio. Temporary.
+Reproducible; host suites pass. Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (430048 bytes) | `28985970a3fbc2038434640e278e087946f6ad8080880faaae42614c345dd3c6` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `c9f56885f62971dde0d10825b17f3f5b4cc4db9aabb4fd1754bd930d9ebd64e1` |
+| `Animate-SMK-37-Pro_982.fwsc` | `8511260dc9428e14d13ab8e3dc033f3605691a64ec3310fd0c3021c75b2faf52` |
+| `Animate-SMK-37_982.fwsc` | `77f4ebf1a5a2dd2cee0abec8f4cda238a69f09f4335a17518d45a61925c39f2b` |
+
+## Diagnostic candidate: "BUILD 3D", USB reconnect counters (2026-12-08)
+
+BUILD 3 (USB MIDI out, MIDI CHANNEL) built with `AF_USB_DIAG=1`. Why: on Android
+(MIDI Scope) the keyboard keeps running but drops off USB and re-appears as a new
+device each time the MIDI port is opened; Windows never reads its MIDI output.
+USB TX page now shows SUSPENDS, TX BLOCKED, TXCSR HEX, USB FRAME, RESENDS,
+SIE DEAD, ATTACHES, SETUPS (TX DONE and byte rows removed). Test: open the port on
+the phone once or twice, then photograph USB MIDI and USB TX. ATTACHES rising =
+firmware reconnecting itself (SUSPENDS / SIE DEAD say why); only USB RESETS
+rising = the host resets it. Reproducible; host suites (diag 0 and 1) pass. Not
+tested on hardware. Temporary: replace with a normal build afterwards.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (438224 bytes) | `856a75dbe38f9d857639e13e9ce49d6987ba81d0d460c067c4a9828a3ea57d54` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `d4309ae2e7521adbfdabf7af13d1e8bfd9d905392efb793a291e783460b4e0ac` |
+| `Animate-SMK-37-Pro_982.fwsc` | `027cc39cf50f4a31f775ae53ee16246ab17d17dcba082c6c992614fefbb35eee` |
+| `Animate-SMK-37_982.fwsc` | `be48f2ef63597b07c60c536a1224b644e28cd5e68d2f832005ece783df2fcc29` |
+
+## Candidate: USB MIDI out + MIDI CHANNEL, "BUILD 3" (2026-12-08)
+
+Owner found FL Studio received nothing from the keys: Animate's own key
+handling never sent USB MIDI (same in Void/FMMI/MonoMI). Now keys, pitch wheel,
+mod wheel and sustain are sent on the Global **MIDI CHANNEL** (Scale page,
+1–16, default 1, device setting persisted like POLYPHONY). Home shows BUILD 3.
+Incoming MIDI stays omni. Reproducible; host suites pass (MIDI CHANNEL range,
+default, restore, not a patch edit). Not tested on hardware. If keys still do
+not arrive after a normal power-on but do after an update restart, that is the
+parked Windows read problem, not this feature.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (437120 bytes) | `86fbbf3804a6ee85596db7bd6a9e9ba1c1a03cf39485ae66877ba59e53936e18` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `cfbe292b7c555dbe7c2a642008e3f46b23d01e164f0104f6acd433cc7ad0af2c` |
+| `Animate-SMK-37-Pro_982.fwsc` | `e9d153f603c259b28b157f959cea3f3a9fefc3566dafa5edcb144ca540e3f678` |
+| `Animate-SMK-37_982.fwsc` | `e7dbc5688e00be517b5dc265186a6a2926097e39bd316d7b6ce5fa962921b84f` |
+
+## Candidate: Home build tag "BUILD 2" (2026-12-07)
+
+Workflow test requested by the owner: Home shows a dim **BUILD 2** in the free
+menu cell (right column, row 7) so the running build can be confirmed on the
+screen. Label set by `AC_BUILD_TAG` in src/display.c. No sound, control, USB or
+updater change; diagnostics off; USB audio on. Reproducible; host suites pass.
+Owner hardware report 2026-12-07 22:27: installed with the default Start device
+updater route; Home shows BUILD 2 as described.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (436128 bytes) | `bf7d6315b33244a0d32141bde6197aeadc77dfcc9e5a3f64c97b1dd186e52e3c` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `5b453fd372b8a0d9885f873de25c5ecc873af73646ab6989f68a28f58dbb2266` |
+| `Animate-SMK-37-Pro_982.fwsc` | `b9c637799f459916179e72b632c1a6a6d4ce270e57b0f49fc13558ac49fe9e6c` |
+| `Animate-SMK-37_982.fwsc` | `c369ae5cce5b8117ceb56ff603849278c66b3884033319d28603c214ed72efed` |
+
+## Candidate: USB diagnostics off by default (2026-12-07)
+
+Normal build of the TLBX-1 Animate SMK37 naming: `AF_USB_DIAG` (tools/build.py,
+default 0) now controls the usb.c USB_DIAG counters and experimental re-arm and
+the Global USB MIDI / USB TX pages (6 Global pages; 8 with `AF_USB_DIAG=1`).
+USB audio on. Updater raw MIDI logging is off unless the page is opened with
+`?rawlog` (update.html?rawlog). Updater route: Start device updater (default).
+Reproducible; host suites, control test (diag 0 and 1) and updater tests pass.
+Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (436112 bytes) | `48b9c0f02889d21002e959ac85f8d4ebcf45114d357499a066780f1d117f2ddb` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `be737126c74fa2ca4f92d4a3d96ba66274cb73e296969ea65918592eef5d9052` |
+| `Animate-SMK-37-Pro_982.fwsc` | `919c12464ecff01980d4720f5c6aa3fe542593e3b13c191b1c6cfa80eff84c25` |
+| `Animate-SMK-37_982.fwsc` | `0cb992fd20ecaa848e1a4cb8b074e94ae53931d5b31ccf0cc9e21f6e797d11ad` |
+
+## Candidate: USB names "TLBX-1 Animate SMK37", diagnostics kept (2026-12-07)
+
+The keyboard no longer presents as "Melodee". USB strings are generated by
+tools/build.py (gen/smk37_usb_strings.h, hooked into usb.c via
+USB_STRINGS_OVERRIDE): manufacturer "MMI Studios"; product
+"TLBX-1 Animate SMK37"; audio interfaces "TLBX-1 Animate SMK37 Out" / "In";
+RAM updater "TLBX-1 Animate SMK37 Update". USB IDs unchanged (1209:0001 app,
+1209:0002 updater), so Windows matches by VID/PID; the new names show after the
+old device entries are removed. USB audio on (default build), USB MIDI and
+USB TX diagnostic pages and the USB_DIAG re-arm kept. The updater accepts both
+the new names and the old "Melodee" names (older installed firmware/loader).
+Binary checked: no "Melodee" or "Ellic Studio" strings remain in the app or
+loader. Reproducible; host suites pass. Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (436704 bytes) | `9fc3a2ac89dcd4c81cdb1d1689ac3485ab67a6f42e8117b442261fa6a1125b68` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `5ac3d9a38941574cfcd0015f635a461dd341bd2b14b143dedd1c52dc4acca1b3` |
+| `Animate-SMK-37-Pro_982.fwsc` | `7d7d6ddf1e6f122e72d7452c3a7e4433e077e82ffd753855195680cad546f975` |
+| `Animate-SMK-37_982.fwsc` | `5eabe68ccce331c1a2f65f7ff3735cec531ee05ce4b62ad022337a986ed9de65` |
+
+## Diagnostic candidate: USB TX details, MIDI only (2026-12-07)
+
+MIDI-only diagnostic build (`AF_USB_AUDIO=0`) with a second read-only Global page,
+**USB TX** (GLOBE, Left twice): EP1 IN completions reported by the USB hardware
+(TX DONE), polls blocked by an uncollected packet (TX BLOCKED), last TXCSR1 (hex),
+USB frame number (changes while the host's 1 ms frames run), experimental
+re-arms after ~100 ms uncollected (RESENDS) and the first nine bytes of the last
+packet handed to the USB hardware. A correct identity reply starts 04 F0 00 32 04
+45 58 01 04. USB MIDI counters are Left three times; Overload still Left once.
+The experimental re-arm only runs in this diagnostic build (usb.c USB_DIAG).
+Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (429856 bytes) | `830c53662e91d7dfa72cdfa0a79905ae7c5532ee001ff73219ba5ab8bacf0152` |
+| `animate-update.bin` | `1f13298acea4db5cac932877ca9cbd8b4f6e2662b7d36d007c116d77e1b6a185` |
+| `Animate-SMK-37-Pro_982.fwsc` | `d8e7e3a9537fcef0b233fe301c039ddfa5d2244c8d0160c6598c8d55d4a1ee30` |
+| `Animate-SMK-37_982.fwsc` | `3ec4abf4db5872361995403c0a8ce594ddf1b10b791145bb8f79e5b59743e8aa` |
+
+## Diagnostic candidate: USB MIDI only, no USB audio (2026-12-07)
+
+The USB MIDI counter build below with USB audio compiled out
+(`AF_USB_AUDIO=0 python3 tools/build.py smk`): the keyboard enumerates as a
+MIDI-only USB device like the RAM updater, without "Melodee Out/In". Purpose:
+the counters showed every identity query received and answered, but only one
+USB MIDI packet ever sent (TX WAITING 64): test whether the MIDI + audio composite
+is why Windows never collects the reply. Temporary; reinstall a normal build
+(AF_USB_AUDIO unset) to get USB audio back. Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (429152 bytes) | `651967b4cc561b01494b25675ac4ef87bce058d20d5c2a85e2183e72f2db7c49` |
+| `animate-update.bin` | `ccf4da1ab4039ec7c4b4569edc69ccc2911fb783554bd07879c0c7ef4cf61085` |
+| `Animate-SMK-37-Pro_982.fwsc` | `c742b1c2c3ca99dcf69968e1f515c9f402a80866675bd0a97eae5ab1204b6909` |
+| `Animate-SMK-37_982.fwsc` | `837ca19336a5047925555fa847767d0ad456128bee937771c66e1fe28d6403d5` |
+
+## Diagnostic candidate: USB MIDI counters (2026-12-06)
+
+Same sound and controls as the finer-release-fader candidate below, plus a
+read-only Global **USB MIDI** page (GLOBE, Left twice) counting USB MIDI packets
+in/out, SysEx messages taken, identity queries matched and replies queued or
+refused. Purpose: find where the running firmware's identity reply stops. Global
+pages are now Audio, Timing, Engine, Scale, Chord, USB MIDI, Overload (Overload is
+still Left once from Audio). Install with the updater's device-updater fallback.
+Not tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (435872 bytes) | `33c1220236fc71fe1fd78fab237ebc9939998be4fce6dbfb12ede67712890e9f` |
+| `animate-update.bin` | `6ed052a8c7addafd35ef0f19096d1860062fdb4ffd33e43609c8629f1abee47a` |
+| `Animate-SMK-37-Pro_982.fwsc` | `12c9d2ac38c0dcd53caaa9947f8b1fcd98e085a30e2ae11c497cd650717c6ce5` |
+| `Animate-SMK-37_982.fwsc` | `dbc6a97951e88de9edeb9f0c6340964195e340a63193d248eb3ee7ca4189b8f8` |
+
+## Previous candidate: finer release fader (2026-12-04)
 
 Release fader now uses 10 × (position / 127)^3 seconds, retaining 0–10 s
 while allocating more travel to short tails. Positions 16/32/64/96/127 select
@@ -302,27 +562,31 @@ headroom, USB behavior or recovery on the physical device.
 
 ## Updating from Melodee 980 or our custom 981/982 firmware
 
-### Explicit entry when application identity does not reply
+### Default route: device updater first (2026-12-07)
 
-This alternate browser route is implemented and mock-tested, but has not yet
-been verified on the physical SMK. It does not repair the application identity
-response itself.
+Owner decision: the device-updater route is the default, because on the owner's
+Windows PC the running firmware's identity reply is not collected after a cold
+power-on (USB TX page: TXCSR 03, reply re-armed hundreds of times, never read;
+same USB code as original melodee-smk). Root cause is parked, not solved.
+The updater's own replies arrive reliably.
 
-1. Hard-refresh http://127.0.0.1:8795/web/update.html and select `animate-update.bin`.
-2. Click **Refresh MIDI ports** and select the SMK's **Melodee** output.
-3. Save any sound you need, then check the saved-state confirmation.
-4. Click **Start device updater**. This stops sound and discards unsaved edits;
-   it sends no firmware payload and does not erase flash.
-5. Wait for **Verified ota-SMK-37_982**, then click **Install / resume Animate 982**.
+1. Hard-refresh http://127.0.0.1:8795/web/update.html (Edge or Chrome, one window
+   only) and select `animate-update.bin`.
+2. Save any sound you need, then tick the saved-state confirmation.
+3. Click **Start device updater**. The page picks the single visible
+   TLBX-1 Animate SMK37 / Melodee / SMK-37 output by itself (several → it stops
+   and asks you to choose under **Other options**), sends the updater request
+   and waits for **Verified ota-SMK-37_…**. If the updater is already running
+   (an "… Update" port is visible), it only checks it and sends nothing. This
+   stops sound and discards unsaved edits; it sends no firmware payload.
+4. Click **Install / resume Animate 982**.
 
 If the loader does not reply, programming stays disabled. Preserve the log;
 the recovery route remains available. Do not bypass loader verification.
+**Connect and check** remains under **Other options** as a diagnostic of the
+running firmware's identity reply.
 
-**Current device exception:** ordinary browser discovery repeatedly receives no
-application identity reply, even though Melodee MIDI ports are visible. Use the
-explicit entry above rather than repeating discovery. The verified alternative
-is download mode followed by the hash-pinned M-Flasher recovery install.
-The ordinary browser workflow below requires a compatible identity reply.
+The older notes below describe the identity-first workflow.
 
 Use http://127.0.0.1:8795/web/update.html in Chrome or Edge. Close M-UPGRADE and
 other MIDI applications, keep the controller powered and connected, select

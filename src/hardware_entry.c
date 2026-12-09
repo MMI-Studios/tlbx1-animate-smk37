@@ -7,7 +7,14 @@
 #include "melodee_smk_options.h"
 #define FELUCCA_FLASH 0
 #define SMK37_ENABLE_TRS 0
+#ifndef FELUCCA_UAC
 #define FELUCCA_UAC 1 /* dedicated SMK timer for MIDI and audio service */
+#endif
+/* FELUCCA_UAC=0 (diagnostic, AF_USB_TIMER=0): USB is polled from the main loop like the
+ * RAM updater; USB audio needs the timer, so it must be off too. */
+#if !FELUCCA_UAC && defined(AF_USB_AUDIO) && AF_USB_AUDIO
+#error "AF_USB_TIMER=0 needs AF_USB_AUDIO=0"
+#endif
 #include "smk37_unit.h"
 #include "smk37_loader_image.h"
 #define SMK37_ENABLE_USB_UPDATE 1
@@ -50,13 +57,24 @@ static void lcd_fill(uint32_t,uint32_t,uint32_t,uint32_t,uint16_t);
 #define CTL 32u
 #define HALF_FRAMES 128u
 #define FM1_TICKS_PER_US 24u
-#define MELODEE_USB_AUDIO 1
+/* AF_USB_AUDIO=0 (diagnostic) presents USB MIDI only, like the RAM updater,
+ * without the "Melodee Out/In" audio functions. The USB service timer stays. */
+#ifndef AF_USB_AUDIO
+#define AF_USB_AUDIO 1
+#endif
+#define MELODEE_USB_AUDIO AF_USB_AUDIO
 #define MELODEE_OTA 1
 #define MELODEE_CDC 0
 #define MELODEE_VERSION "Animate 982"
 #define MELODEE_ID "SMK-37_982"
 #include "libc.c"
 #define RING_PUBLISH() __asm__ volatile("" ::: "memory")
+#ifndef AF_USB_DIAG
+#define AF_USB_DIAG 0
+#endif
+#if AF_USB_DIAG
+#define USB_DIAG 1 /* diagnostic counters in usb.c ep1_tx/usb_poll (USB TX page) */
+#endif
 #include "usb.c"
 #include "control.h"
 #include "display.h"
@@ -81,20 +99,31 @@ static af_overload_capture af_overload;
 static void af_audio_clock(uint32_t*t,uint32_t*irq){fm1_irq_off();*t=fm1_ticks();*irq=af_scan_ticks+af_usb_ticks;fm1_irq_on();}
 static struct {uint32_t late,max_us;} melodee_dbg;
 static void af_board_release(void){smk_sustain=0;af_release();}
+/* USB MIDI out (single producer: this board-event context). Keys send their
+ * octave-shifted note (not scale/chord mapped) on the Global MIDI CHANNEL; a
+ * note-off always uses the note and channel of its note-on. */
+static uint8_t af_out_note[37],af_out_ch[37];
+static void af_midi_send(unsigned cin,unsigned status,unsigned d1,unsigned d2){midi_out_event(cin|(status<<8)|(d1<<16)|(d2<<24));}
+static void af_midi_out_key(unsigned id,int velocity){
+ if(velocity>0){int note=48+(int)id+12*((int)af_control_get(16)-3);if(note<0||note>127)return;
+  if(af_out_note[id])af_midi_send(8u,0x80u|af_out_ch[id],af_out_note[id]-1u,0);
+  unsigned ch=af_midi_channel()&15u,v=velocity>127?127u:(unsigned)velocity;af_out_note[id]=(uint8_t)(note+1);af_out_ch[id]=(uint8_t)ch;af_midi_send(9u,0x90u|ch,(unsigned)note,v);}
+ else if(af_out_note[id]){af_midi_send(8u,0x80u|af_out_ch[id],af_out_note[id]-1u,0);af_out_note[id]=0;}}
 static void af_board_event(unsigned kind,unsigned id,int value){
  static const unsigned buttons[18]={AC_PARA,AC_FX,AC_LEFT,AC_RIGHT,AC_OCT_DOWN,AC_OCT_UP,AC_ARP,AC_REPEAT,AC_SCALE,AC_CHORD,AC_GLOBE,AC_SHIFT,AC_PATCH,AC_PARA,AC_FX,AC_SEQ,AC_PLAY,AC_REC};
  if(kind==0&&id<18)af_button(buttons[id],value,fm1_ms);
  else if(kind==1&&id<8)af_encoder(id,value);
- else if(kind==2&&id<37)af_key(48+id,value);
+ else if(kind==2&&id<37){af_key(48+id,value);af_midi_out_key(id,value);}
  else if(kind==3&&id<16)af_pad(id,value);
  else if(kind==4&&id<4)af_fader(id,(unsigned)value*127/1023);
- else if(kind==5&&id<2)af_wheel(id,value);
- else if(kind==6){smk_sustain=!!value;af_midi(0xb0,64,value?127:0);}
+ else if(kind==5&&id<2){af_wheel(id,value);unsigned ch=af_midi_channel()&15u;if(!id){int b=value+8192;unsigned bend=(unsigned)(b<0?0:b>16383?16383:b);af_midi_send(14u,0xe0u|ch,bend&127u,bend>>7);}else af_midi_send(11u,0xb0u|ch,1,(unsigned)(value<0?0:value>127?127:value));}
+ else if(kind==6){smk_sustain=!!value;af_midi(0xb0,64,value?127:0);af_midi_send(11u,0xb0u|(af_midi_channel()&15u),64,value?127u:0);}
 }
 static void af_board_midi(void){
  if(midi_in_overflow){fm1_irq_off();mi_r=mi_w;midi_in_overflow=0;fm1_irq_on();af_board_release();}
  for(unsigned n=0;n<MQ&&mi_r!=mi_w;n++){RING_PUBLISH();uint32_t p=midi_in_q[mi_r%MQ];RING_PUBLISH();mi_r++;af_midi((p>>8)&255,(p>>16)&127,(p>>24)&127);}
 }
+static uint32_t af_usb_frames,af_usb_queries,af_usb_replies,af_usb_reply_fails;
 static void af_board_draw(void){
 #if MELODEE_DUAL_CORE
  fm1_irq_off();unsigned online=audio_worker_online,jobs=audio_worker.jobs,timeouts=audio_worker.timeouts;fm1_irq_on();
@@ -103,6 +132,10 @@ static void af_board_draw(void){
  af_hardware_worker(0,0,0);
 #endif
  uint32_t capture[8];fm1_irq_off();memcpy(capture,af_overload.value,sizeof capture);fm1_irq_on();af_hardware_overload(capture);
+ #if AF_USB_DIAG
+ {uint32_t u[8];fm1_irq_off();u[0]=usb.rx_pkts;u[5]=usb.tx_pkts;u[6]=so_w-so_r;u[7]=usb.resets;fm1_irq_on();u[1]=af_usb_frames;u[2]=af_usb_queries;u[3]=af_usb_replies;u[4]=af_usb_reply_fails;af_hardware_usb(u);}
+ {uint32_t t[8];fm1_irq_off();t[0]=usb.suspends;t[1]=ud_tx_blocked;t[2]=ud_txcsr&0xffu;t[3]=usb.frame;t[4]=ud_resends;t[5]=ud_sie_dead;t[6]=ud_attaches;t[7]=usb.setups;fm1_irq_on();af_hardware_usb_tx(t);}
+ #endif
  static unsigned visual_at,was_visual;
  unsigned visual=af_control_get(0)==AC_VIEW_VIS;
  if(visual&&was_visual&&fm1_ms-visual_at<100u)return;
@@ -119,11 +152,14 @@ static void af_board_draw(void){
 static uint32_t ota_now_ms(void){return fm1_ticks()/24000u;}
 static void ota_idle(void){fm1_wdt_feed();}
 static int af_store_sysex(const uint8_t*,unsigned);
+/* USB MIDI diagnostics: frames the main loop took, identity queries matched,
+ * replies queued or refused by ota_wire_send. Shown read-only in Global. */
 static void af_usb_service(void){
  static const uint8_t q[]={0,0x32,0x45,0,0,0,0x40,0x7f};const uint8_t*p;uint32_t n;
  if(!ota_frame_get(&p,&n))return;
+ ++af_usb_frames;
  if(af_store_sysex(p,n))return;
- if(n==sizeof q&&!memcmp(p,q,n)){ota_frame_done();ota_wire_send(smk37_update_identity_wire,sizeof smk37_update_identity_wire);return;}ota_frame_done();
+ if(n==sizeof q&&!memcmp(p,q,n)){ota_frame_done();++af_usb_queries;if(ota_wire_send(smk37_update_identity_wire,sizeof smk37_update_identity_wire))++af_usb_reply_fails;else ++af_usb_replies;return;}ota_frame_done();
 }
 
 volatile smk37_bootguard_t smk37_boot_state __attribute__((section(".noinit")));

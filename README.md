@@ -1,5 +1,9 @@
 # TLBX: Animate firmware
 
+![Static Badge](https://img.shields.io/badge/Version-0.1.0-orange)
+
+See [CHANGELOG.md](CHANGELOG.md) for consolidated changes and current MIDI/updater limitations.
+
 This firmware brings a reduced version of the Animate vector synthesizer to
 the M-VAVE SMK-37 Pro. It has four wavetable slots A–D:
 **one instrument, one sequencer with ten 128-step lanes**, and a 289-wave bank.

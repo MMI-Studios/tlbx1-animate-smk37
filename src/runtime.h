@@ -20,6 +20,15 @@ void af_init(void);
 unsigned af_polyphony(void);
 unsigned af_polyphony_changes(void);
 int af_polyphony_restore(unsigned voices);
+unsigned af_midi_channel(void);          /* 0-15 */
+unsigned af_midi_channel_changes(void);
+int af_midi_channel_restore(unsigned channel);
+unsigned af_midi_clock(void);            /* 0 internal, 1 MIDI in */
+unsigned af_midi_transport(void);        /* 0 off, 1 on */
+unsigned af_midi_clock_changes(void);
+unsigned af_midi_transport_changes(void);
+int af_midi_clock_restore(unsigned on);
+int af_midi_transport_restore(unsigned on);
 void af_render_q15(int32_t *out,unsigned frames);
 void af_render(unsigned frames);
 float *af_output(void);
@@ -39,6 +48,8 @@ void af_hardware_metrics(unsigned audio_percent,unsigned late);
 void af_hardware_profile(unsigned render_us,unsigned interrupt_us,unsigned other_us);
 void af_hardware_worker(unsigned online,unsigned jobs,unsigned timeouts);
 void af_hardware_overload(const uint32_t values[8]);
+void af_hardware_usb(const uint32_t values[8]);
+void af_hardware_usb_tx(const uint32_t values[8]);
 unsigned af_voice_count(void);
 const int16_t *af_visual_data(void);
 const uint16_t *af_visual_bins(void);

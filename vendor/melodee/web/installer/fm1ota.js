@@ -111,11 +111,13 @@ async function handshake(link, tries = 3) {
 }
 
 // Only the SMK's own MIDI port names are ever opened or queried: the running
-// firmware ("Melodee", "Melodee In"/"Melodee Out", or stock "SMK-37 ...") and its
-// RAM updater ("Melodee Update"). Other interfaces' ports (virtual ports, other
+// firmware ("TLBX-1 Animate|Void-Seed|FMMI|MonoMI SMK37", or "Melodee" before the rename, their
+// In/Out, or stock "SMK-37 ...") and its RAM updater ("... Update"). Other interfaces' ports (virtual ports, other
 // synths) are never touched, and cannot slow the search for the updater.
 // Windows prefixes "2- " etc. when two devices share a name.
-export const SMK_PORT_NAMES = /^(?:\d+- )?(?:Melodee(?: In| Out| Update)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i;
+// Raw MIDI logging is a diagnostic: off unless the page URL has ?rawlog (e.g. update.html?rawlog).
+const RAW_LOG_LIMIT=(typeof location!=='undefined'&&/[?&]rawlog(?:[=&]|$)/.test(location.search||''))?20:0;
+export const SMK_PORT_NAMES = /^(?:\d+- )?(?:TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI) SMK37(?: In| Out| Update)?|Melodee(?: In| Out| Update)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i;
 export class Updater {
   constructor(access, log, portPattern = SMK_PORT_NAMES) {
     this.access = access;
@@ -147,6 +149,7 @@ export class Updater {
     const inputs=[...this.access.inputs.values()].filter(known);
     const outputs=[...this.access.outputs.values()].filter(known);
     const opened=new Set(), listeners=[], matches=[];
+    let rawLogged=0;
     let querying=null, selected=null;
     const bounded=(operation,ms)=>new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(Error('MIDI port timed out')),ms);
@@ -162,10 +165,18 @@ export class Updater {
         await bounded(pending,openMs);return true;
       }catch(e){expired=true;this.log('Cannot open MIDI port '+p.name+': '+e.message);return false;}
     };
+    if(RAW_LOG_LIMIT)this.log(`Raw MIDI logging active (updater rawlog2); listening on: ${inputs.map(p=>p.name).join(', ')||'no SMK input'}.`);
     try {
       for(const input of inputs){
         if(!await open(input))continue;
         const receive=ev=>{
+          /* Diagnostic: every message from a known SMK port, raw, before any
+           * parsing, so a lost, damaged or unrecognised reply is visible. */
+          if(rawLogged<RAW_LOG_LIMIT){
+            const bytes=Array.from(ev.data||[]),shown=bytes.slice(0,48).map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+            this.log(`Raw MIDI in on "${input.name}" (${bytes.length} bytes${querying?', after query to "'+querying.name+'"':''}): ${shown}${bytes.length>48?' …':''}`);
+            if(++rawLogged===RAW_LOG_LIMIT)this.log('Raw MIDI logging limit reached for this probe.');
+          }
           if(!querying)return;
           const id=parseIdentity(Array.from(ev.data));
           if(!id)return;

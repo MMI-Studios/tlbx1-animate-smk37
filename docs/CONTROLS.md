@@ -193,6 +193,39 @@ attenuation. Limiter starts On and its choice saves with sound patches/browser
 projects. Formats 1–4 load with it On. This is not a separate remembered device
 preference: saving a patch stores the choice; boot starts protected.
 
+## USB MIDI out and MIDI channel
+
+Over USB the keyboard now sends what you play to the computer (DAW): **keys**
+(note on/off with velocity), **pitch wheel**, **mod wheel** (CC 1) and the
+**sustain pedal** (CC 64). Keys send their octave-shifted note (Octave buttons
+apply), not the Scale/Chord-mapped notes Animate plays internally. Knobs,
+faders, pads and buttons are not sent. Keys still play Animate as well, so turn
+off MIDI echo/thru to the keyboard in the DAW if you hear doubled notes.
+
+GLOBE, then the Scale page: **MIDI CHANNEL** (K6) sets the send channel,
+1–16, default 1. It is a device setting, not part of patches; it is remembered
+across power-off once the keyboard's patch storage is set up (as POLYPHONY is),
+saved about 1.5 s after the last change while no note sounds. Incoming MIDI from
+the computer is still accepted on any channel.
+
+## MIDI clock and transport (external sync)
+
+GLOBE, then the Scale page, knobs 7 and 8 (device settings, remembered like
+MIDI CHANNEL; not part of patches):
+
+- **MIDI CLOCK** — **INT** (default): the sequencer and arpeggiator run at
+  TEMPO. **MIDI IN**: the sequencer steps on incoming MIDI clock (24 ticks per
+  beat; one step every 24 ÷ DIVISION ticks, e.g. 6 ticks at 4 steps per beat)
+  and TEMPO follows the measured beat, so the arpeggiator and tempo-synced
+  modulation follow too. With no clock arriving, a playing sequence waits.
+- **TRANSPORT** — **OFF** (default) or **ON**. ON: MIDI **Start** restarts the
+  sequence from step 1 (on the next clock tick when MIDI CLOCK is MIDI IN),
+  **Continue** resumes at the current step, **Stop** stops it. The keyboard's
+  own Play button still works either way.
+
+In FL Studio: enable the keyboard's MIDI output port and **Send master sync**
+(Options → MIDI settings → Output). Song Position Pointer is not used.
+
 ## Filter mode
 
 GLOBAL, then the Scale page: **FILTER MODE** chooses how Animate's filters run.
@@ -229,10 +262,50 @@ Apply again; additional Apply presses during that operation are ignored.
 Stop/Play is not required to publish edits.
 Browser export is available after the pending operation completes.
 
+## About page
+
+GLOBE, then **Left twice**: read-only About page. TLBX-1 Animate, version, build
+number (matches Home's BUILD tag), firmware ID SMK-37_982, MMI Studios /
+Richard Bakos, credits (based on Melodee by Leo Kuroshita; SMK port by
+ChanceTheMaker), license GPL-3.0, tlbx.mmistudios.io.
+
+## USB MIDI diagnostics
+
+**Diagnostic builds only** (`AF_USB_DIAG=1 python3 tools/build.py smk`). Normal
+builds have seven Global pages (Audio, Timing, Engine, Scale, Chord, About,
+Overload; Overload is GLOBE then Left once, About Left twice) and no USB MIDI /
+USB TX pages. With diagnostics, USB MIDI / USB TX sit before About.
+
+GLOBE, then **Left three times** (or Right five times from Audio), opens the read-only
+**USB MIDI** page, added to locate why the running firmware does not answer the
+updater's identity query. Counters since power-on:
+
+| Row | Meaning |
+| --- | --- |
+| USB RX PKTS | USB MIDI packets received from the computer |
+| SYSEX IN | complete SysEx messages the firmware took for processing |
+| ID QUERIES | updater identity queries recognised |
+| REPLY QUEUED | identity replies queued for sending |
+| REPLY FAILS | replies that could not be queued |
+| USB TX PKTS | USB MIDI packets sent to the computer |
+| TX WAITING | reply packets queued but not yet sent |
+| USB RESETS | USB bus resets |
+
+Read it before and after one **Connect** in the updater. Knobs do nothing here.
+The simulator shows --.
+
+**Left twice** opens **USB TX** (diagnostic builds): SUSPENDS (times the host put
+the bus to sleep), TX BLOCKED (polls that found a packet still uncollected),
+TXCSR HEX, USB FRAME (changes while the computer's 1 ms USB frames run), RESENDS
+(diagnostic re-arms after ~100 ms), SIE DEAD (times the firmware judged the USB
+hardware unresponsive and stopped using it), ATTACHES (successful USB starts:
+1 after boot; each further one is the keyboard reconnecting itself) and SETUPS
+(control requests from the host).
+
 ## Polyphony diagnostics
 
 GLOBE opens Audio; **Left once** opens the read-only **Overload** page (also
-reachable after Chord with Right). It freezes the first buffer that requests
+reachable after Chord and USB MIDI with Right). It freezes the first buffer that requests
 overload voice removal: total, render, scanner, USB and other microseconds,
 voice count at the start of rendering, the budget limit and SCAN IRQS (scanner
 interrupts during that buffer, separating interrupt rate from per-interrupt

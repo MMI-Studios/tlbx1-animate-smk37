@@ -31,10 +31,49 @@ int main(int argc,char**argv){
  assert(af_get(0,0,AC_D_GLOBAL,21)==1&&af_get(0,0,AC_D_GLOBAL,22)==123);
  assert(!af_set(0,0,AC_D_GLOBAL,21,0));
  af_init();press(AC_GLOBE);press(AC_LEFT);
- assert(af_control_get(7)==5);assert(af_control_set(7,5));
+ assert(af_control_get(7)==AC_GLOBAL_PAGES-1);assert(af_control_set(7,AC_GLOBAL_PAGES-1));assert(!af_control_set(7,AC_GLOBAL_PAGES));
+ /* About page: second-to-last Global page (Left twice), text only, inside the draw budget. */
+ {unsigned v=af_control_get(0),g=af_control_get(7);af_control_set(0,AC_VIEW_GLOBAL);assert(af_control_set(7,AC_GLOBAL_PAGES-2)&&ac_global_base(AC_GLOBAL_PAGES-2)==AC_GLOBAL_ABOUT);
+  af_draw();assert(ac_display_count()>11&&ac_display_count()<=64);af_control_set(7,g);af_control_set(0,v);}
+ /* Global MIDI CHANNEL (Scale page, index 29): device setting 1-16, default 1, not a patch edit. */
+ {assert(af_get(0,0,AC_D_GLOBAL,29)==1&&af_midi_channel()==0);assert(!strcmp(af_label(0,0,AC_D_GLOBAL,29),"MIDI CHANNEL"));
+  unsigned changes=af_midi_channel_changes();assert(af_set(0,0,AC_D_GLOBAL,29,16)&&af_midi_channel()==15&&af_midi_channel_changes()==changes+1);
+  assert(!af_set(0,0,AC_D_GLOBAL,29,17)&&!af_set(0,0,AC_D_GLOBAL,29,0)&&!af_set(0,0,AC_D_GLOBAL,29,2.5f)&&af_midi_channel()==15);
+  assert(af_set(0,0,AC_D_GLOBAL,29,16)&&af_midi_channel_changes()==changes+1);
+  assert(!af_midi_channel_restore(16)&&af_midi_channel_restore(9)&&af_get(0,0,AC_D_GLOBAL,29)==10);
+  assert(af_midi_channel_restore(0)&&af_get(0,0,AC_D_GLOBAL,29)==1);}
+ /* External sync: MIDI CLOCK (GLOBAL 30) and TRANSPORT (31), device settings, default INT / OFF. */
+ {assert(af_get(0,0,AC_D_GLOBAL,30)==0&&af_get(0,0,AC_D_GLOBAL,31)==0);
+  assert(!strcmp(af_label(0,0,AC_D_GLOBAL,30),"MIDI CLOCK")&&!strcmp(af_label(0,0,AC_D_GLOBAL,31),"TRANSPORT"));
+  assert(!strcmp(af_value(0,0,AC_D_GLOBAL,30),"INT")&&!strcmp(af_value(0,0,AC_D_GLOBAL,31),"OFF"));
+  assert(!af_set(0,0,AC_D_GLOBAL,30,2)&&!af_set(0,0,AC_D_GLOBAL,31,-1));
+  af_midi(0xFA,0,0);render(4);assert(af_get(0,0,AC_D_PLAYING,0)==0);              /* transport off: Start ignored */
+  unsigned tc=af_midi_transport_changes();assert(af_set(0,0,AC_D_GLOBAL,31,1)&&af_midi_transport_changes()==tc+1&&!strcmp(af_value(0,0,AC_D_GLOBAL,31),"ON"));
+  af_midi(0xFA,0,0);render(4);assert(af_get(0,0,AC_D_PLAYING,0)==1);              /* internal clock: Start plays */
+  af_midi(0xFC,0,0);render(2);assert(af_get(0,0,AC_D_PLAYING,0)==0);
+  assert(af_set(0,0,AC_D_GLOBAL,9,16)&&af_set(0,0,AC_D_GLOBAL,10,4));               /* 16 steps, 4 per beat: 6 ticks per step */
+  unsigned cc=af_midi_clock_changes();assert(af_set(0,0,AC_D_GLOBAL,30,1)&&af_midi_clock_changes()==cc+1&&!strcmp(af_value(0,0,AC_D_GLOBAL,30),"MIDI IN"));
+  af_midi(0xFA,0,0);render(2);assert(af_get(0,0,AC_D_PLAYING,0)==1&&af_get(0,0,AC_D_PLAYHEAD,0)==0);
+  render(3000);assert(af_get(0,0,AC_D_PLAYHEAD,0)==0);                              /* no clock: the sequencer waits */
+  af_midi(0xF8,0,0);render(29);assert(af_get(0,0,AC_D_PLAYHEAD,0)==0);              /* first tick after Start: step 1 */
+  for(unsigned t=0;t<5;t++){af_midi(0xF8,0,0);render(29);}assert(af_get(0,0,AC_D_PLAYHEAD,0)==0);
+  af_midi(0xF8,0,0);render(29);assert(af_get(0,0,AC_D_PLAYHEAD,0)==1);              /* 6 ticks later: step 2 */
+  for(unsigned t=0;t<24;t++){af_midi(0xF8,0,0);render(29);}                       /* 928-sample ticks: 118.8 BPM */
+  assert(af_get(0,0,AC_D_PLAYHEAD,0)==5);{float bpm=af_get(0,0,AC_D_GLOBAL,8);assert(bpm>=118&&bpm<=120);}
+  af_midi(0xFC,0,0);render(2);assert(af_get(0,0,AC_D_PLAYING,0)==0);
+  af_midi(0xFB,0,0);render(2);assert(af_get(0,0,AC_D_PLAYING,0)==1);              /* Continue resumes, waits for the clock */
+  af_midi(0xF8,0,0);render(29);assert(af_get(0,0,AC_D_PLAYHEAD,0)==6);
+  af_midi(0xFC,0,0);render(2);
+  assert(af_set(0,0,AC_D_GLOBAL,30,0)&&af_set(0,0,AC_D_GLOBAL,31,0));
+  assert(!af_midi_clock_restore(2)&&!af_midi_transport_restore(2)&&af_midi_clock_restore(0)&&af_midi_transport_restore(0));}
+ /* USB MIDI diagnostics page: read-only, -- until hardware metrics arrive. */
+ {assert(af_get(0,0,AC_D_GLOBAL,56)==-1);uint32_t usb[8]={12,3,2,2,0,5,0,1};af_hardware_usb(usb);
+  assert(!strcmp(af_label(0,0,AC_D_GLOBAL,57),"SYSEX IN"));assert(!strcmp(af_label(0,0,AC_D_GLOBAL,63),"USB RESETS"));}
  assert(af_get(0,0,AC_D_GLOBAL,48)==-1);
  uint32_t capture[8]={3000,2000,250,500,250,4,2466,1};
  af_hardware_metrics(60,0);af_hardware_overload(capture);
+ assert(af_get(0,0,AC_D_GLOBAL,56)==12&&af_get(0,0,AC_D_GLOBAL,61)==5&&af_get(0,0,AC_D_GLOBAL,63)==1);
+ {uint32_t tx[8]={4,900,0x23,1234,2,3,5,77};af_hardware_usb_tx(tx);assert(af_get(0,0,AC_D_GLOBAL,64)==4);assert(!strcmp(af_value(0,0,AC_D_GLOBAL,66),"23"));assert(af_get(0,0,AC_D_GLOBAL,69)==3&&af_get(0,0,AC_D_GLOBAL,70)==5&&af_get(0,0,AC_D_GLOBAL,71)==77);assert(!strcmp(af_label(0,0,AC_D_GLOBAL,64),"SUSPENDS"));assert(!strcmp(af_label(0,0,AC_D_GLOBAL,69),"SIE DEAD"));assert(!strcmp(af_label(0,0,AC_D_GLOBAL,70),"ATTACHES"));assert(!strcmp(af_label(0,0,AC_D_GLOBAL,71),"SETUPS"));assert(!strcmp(af_label(0,0,AC_D_GLOBAL,68),"RESENDS"));}
  assert(af_get(0,0,AC_D_GLOBAL,53)==4);
  assert(!strcmp(af_label(0,0,AC_D_GLOBAL,50),"SCAN US"));
  af_encoder(0,1);assert(af_get(0,0,AC_D_GLOBAL,48)==3000);

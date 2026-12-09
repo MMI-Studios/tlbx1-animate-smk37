@@ -29,7 +29,7 @@ void ac_control_button(ac_controls*c,unsigned b,int down,uint32_t ms,ac_emit emi
   else if(c->view==AC_VIEW_MASK)c->random_bank=(uint8_t)((c->random_bank+3+d)%3);
   else if(c->view==AC_VIEW_MOD)c->mod_bank=(uint8_t)((c->mod_bank+4+d)%4);
   else if(c->view==AC_VIEW_VIS)c->visualizer=(uint8_t)((c->visualizer+3+d)%3);
-  else if(c->view==AC_VIEW_GLOBAL)c->global_page=(uint8_t)((c->global_page+6+d)%6);
+  else if(c->view==AC_VIEW_GLOBAL)c->global_page=(uint8_t)((c->global_page+AC_GLOBAL_PAGES+d)%AC_GLOBAL_PAGES);
   break;}
  default:break;}
 }

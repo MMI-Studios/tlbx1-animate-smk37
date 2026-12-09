@@ -41,6 +41,13 @@ const uint8_t *ac_display_font(void){return &display_font[0][0];}
  * Text cells keep the shared rasterizer's dark background, so colour is
  * carried by ink, accent bars and rules rather than filled text bands. */
 enum {AC_BG=0x0841,AC_INK=0xF79F,AC_PURPLE=0xC1DF,AC_DEEP=0x486F,AC_ORANGE=0xE364,AC_MUTED=0xACD8,AC_DIM=0x5AAD,AC_SLATE=0x2946,AC_BEAT=0x3A0B};
+/* Short build label on Home (bump per installed test build). */
+#ifndef AC_BUILD_TAG
+#define AC_BUILD_TAG "7"
+#endif
+#ifndef AC_VERSION
+#define AC_VERSION "0.1"
+#endif
 enum {AC_ROW0=30,AC_ROWH=18,AC_LEGEND=186,AC_LEGEND2=204,AC_FOOT=224};
 static void ac_rect(unsigned x,unsigned y,unsigned w,unsigned h,unsigned color){if(used>=64||x>=240||y>=240||!w||!h)return;ac_draw_command*c=&commands[used++];c->type=0;c->x=x;c->y=y;c->w=w>240-x?240-x:w;c->h=h>240-y?240-y:h;c->color=color;c->text[0]=0;}
 static void ac_textc(unsigned x,unsigned y,unsigned w,unsigned color,const char*s){if(used>=64||x>=240||y>226)return;ac_draw_command*c=&commands[used++];c->type=1;c->x=x;c->y=y;c->w=w>240-x?240-x:w;c->h=14;c->color=color;unsigned i=0;while(s&&*s&&i<31&&i<c->w/12){unsigned ch=(unsigned char)*s++;if(ch>='a'&&ch<='z')ch-=32;c->text[i++]=(char)(ch<32||ch>127?'?':ch);}c->text[i]=0;}
@@ -93,7 +100,7 @@ static void ac_steps(const ac_controls*c,const ac_display_source*s,unsigned fiel
 }
 void ac_display_draw(const ac_controls*c,const ac_display_source*s){
  static const char*views[]={"SEQUENCER","PARAM","MIXER","LANES","RANDOM MASK","RANDOM ROUTE","VISUALIZER","GLOBAL","MODULATION","EFFECTS","ANIMATE","PATCHES","CONFIRM"};
- static const char*globals[]={"AUDIO","TIMING","ENGINE","SCALE","CHORD","OVERLOAD"};static const char*mods[]={"VECTOR X","VECTOR Y","SLOT WT LFO","SLOT LFO"};
+ static const char*globals[]={"AUDIO","TIMING","ENGINE","SCALE","CHORD","USB MIDI","USB TX","OVERLOAD"};static const char*mods[]={"VECTOR X","VECTOR Y","SLOT WT LFO","SLOT LFO"};
  used=0;ac_rect(0,0,240,240,AC_BG);
  char title[12]="SLOT A";if(c->view==AC_VIEW_PARAM)title[5]=(char)('A'+c->slot%4);
  int fine=c->shift&&c->view==AC_VIEW_MOD&&c->mod_bank==3;
@@ -114,6 +121,7 @@ void ac_display_draw(const ac_controls*c,const ac_display_source*s){
   ac_rect(8,AC_ROW0+39,224,1,AC_SLATE);
   static const char*menu[16]={"SLOT A","SLOT B","SLOT C","SLOT D","X MOD","Y MOD","MIX","SEQ","PATCH","GLOBAL","MASK","ROUTE","FX","","SAVE","VIS"};
   for(unsigned i=0;i<16;i++){if(!*menu[i])continue;unsigned col=i%2,y=78+(i/2)*17,x=col?124:8;char n[4];ac_format(n,(int)i+1);ac_text_right(x+24,y,24,AC_ORANGE,n);ac_textc(x+30,y,84,AC_INK,menu[i]);}
+  ac_textc(154,78+6*17,84,AC_DIM,"BUILD " AC_BUILD_TAG); /* free menu cell 14: confirms which build is running */
  }
  else if(c->view==AC_VIEW_PATCHES){
   const char*patch=ac_value(s,c->lane,c->slot,AC_D_STATUS,1);ac_textc(8,AC_ROW0+4,224,AC_INK,patch?patch:"SELECT PATCH");
@@ -146,8 +154,10 @@ void ac_display_draw(const ac_controls*c,const ac_display_source*s){
   for(unsigned k=0;k<(c->route_bank?4u:7u);k++)ac_row(s,c->lane,c->slot,k,AC_D_ROUTE,c->route_bank?8+k:k,c->route_bank?targets[k]:route[k]);
   if(!c->route_bank)ac_steps(c,s,AC_D_SELECTED,AC_PURPLE);else ac_textc(8,AC_LEGEND,228,AC_MUTED,"SHIFT ARROWS: ROUTE");}
  else if(c->view==AC_VIEW_GLOBAL||c->view==AC_VIEW_MOD||c->view==AC_VIEW_FX){unsigned field=c->view==AC_VIEW_GLOBAL?AC_D_GLOBAL:c->view==AC_VIEW_MOD?AC_D_MOD:AC_D_FX,bank=c->view==AC_VIEW_GLOBAL?c->global_page:c->view==AC_VIEW_MOD?c->mod_bank:0;
-  for(unsigned k=0;k<8;k++)ac_row(s,c->lane,c->slot,k,field,(c->view==AC_VIEW_GLOBAL&&bank==5?48:bank*8)+k,"");
-  if(c->view==AC_VIEW_GLOBAL){ac_textc(8,AC_LEGEND,144,AC_MUTED,globals[bank%6]);for(unsigned k=0;k<6;k++)ac_rect(164+k*12,AC_LEGEND+4,8,6,k==bank%6?AC_ORANGE:AC_SLATE);}
+  if(c->view==AC_VIEW_GLOBAL&&ac_global_base(bank)==AC_GLOBAL_ABOUT){static const char*about[11]={"TLBX-1 ANIMATE","VERSION " AC_VERSION,"BUILD " AC_BUILD_TAG,"ID SMK-37_982","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};
+   for(unsigned k=0;k<11;k++)ac_textc(8,AC_ROW0+k*14,228,k==0?AC_ORANGE:k<4?AC_INK:AC_MUTED,about[k]);}
+  else for(unsigned k=0;k<8;k++)ac_row(s,c->lane,c->slot,k,field,(c->view==AC_VIEW_GLOBAL?ac_global_base(bank):bank*8)+k,"");
+  if(c->view==AC_VIEW_GLOBAL){{unsigned base=ac_global_base(bank);ac_textc(8,AC_LEGEND,144,AC_MUTED,base==AC_GLOBAL_ABOUT?"ABOUT":globals[bank<5?bank:base==48?7:base==56?5:6]);}for(unsigned k=0;k<AC_GLOBAL_PAGES;k++)ac_rect(236-AC_GLOBAL_PAGES*12+k*12,AC_LEGEND+4,8,6,k==bank?AC_ORANGE:AC_SLATE);}
   else ac_textc(8,AC_LEGEND,228,AC_MUTED,c->view==AC_VIEW_MOD?mods[bank%4]:"TRACK FX");}
  else if(c->view==AC_VIEW_VIS){static const char*names[]={"OSCILLOSCOPE","SPECTRUM","VECTORSCOPE"};ac_textc(8,AC_ROW0,228,AC_MUTED,names[c->visualizer%3]);for(unsigned k=0;k<3;k++)ac_rect(200+k*12,AC_ROW0+4,8,6,k==c->visualizer%3?AC_ORANGE:AC_SLATE);
   if(used<64){ac_draw_command*p=&commands[used++];p->type=2;p->x=8;p->y=52;p->w=224;p->h=160;p->color=AC_PURPLE;p->text[0]=(char)c->visualizer;}}
