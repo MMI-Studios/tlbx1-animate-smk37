@@ -41,7 +41,7 @@ const report={product:manifest.product,version:manifest.version,packaged:true,ha
  custom:{file:'Animate-SMK-37_982.fwsc',bytes:custom.length,sha256:sha(custom)},
  portable:{file:'animate-update.bin',bytes:packet.length,sha256:sha(packet)},
  limitations:['New Animate application has not been tested on physical hardware.',
- 'Sixteen on-device sound-patch slots are implemented; sequence/project storage remains browser-only.',
+ 'Four banks of sixteen on-device user sound patches are implemented; sequence/project storage remains browser-only.',
  'Nonblank unowned storage requires a saved and verified backup plus explicit initialization; flash writes pause audio.',
  'M-UPGRADE can time out after reboot because runtime identity is generic SMK-37_982.',
  'Interrupted application programming can require a hardware recovery adapter.']};

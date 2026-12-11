@@ -5,67 +5,46 @@ This consolidated history was established on 2026-12-09 from the implementation
 and project records. Entries remain unreleased rather than assigning unrecorded
 release dates. SMK-37_982 is the update identity, not a semantic release version.
 
+## [0.1.1] - 2026-12-11
+
+- Expanded factory sounds to four banks of 16 patches and user storage to four banks of 16 slots.
+- Preserved Factory Bank 1 and added Industrial, Ambient and Techno/Trance banks with distinct sounds, vector movement and 128-step compositions.
+- Coordinated genre patch tempos and keys with the other SMK instruments.
+- Added PATCH Pad 4 bank selection, factory selection on Pads 1–4 and user selection on Pads 9–12, with bank-local browsing and confirmed loading/saving.
+- Preserved existing user slots while extending device and browser storage to 64 sounds.
+- Archived six displaced original compositions as downloadable browser projects.
+- Updated simulator controls, factory labels, storage setup guidance and firmware packaging metadata.
+
 ## [0.1.0] - 2026-12-09
 
 ### Instrument and performance
 
-- Added one Animate vector instrument with four independently editable wavetable
-  slots A–D, a 289-wave bank and sixteen factory sounds, including sequences.
-- Added slot playback windows, position modulation, filters and amplitude
-  envelopes; selectable SLOT/VOICE filtering and independent X/Y vector modulation.
-- Added one targetable LFO per slot for all twenty slot controls. Source modulation
-  switches the four loaded wave registers. Normal LFO rate adjustment uses 0.1 Hz
-  steps; Shift provides 0.01 Hz steps. Modulation saves with sounds/projects.
+- Added one Animate vector instrument with four independently editable wavetable slots A–D, a 289-wave bank and sixteen factory sounds, including sequences.
+- Added slot playback windows, position modulation, filters and amplitude envelopes; selectable SLOT/VOICE filtering and independent X/Y vector modulation.
+- Added one targetable LFO per slot for all twenty slot controls. Source modulation switches the four loaded wave registers. Normal LFO rate adjustment uses 0.1 Hz steps; Shift provides 0.01 Hz steps. Modulation saves with sounds/projects.
 - Added Hold, arpeggiation/repeat, scale/chord mapping and optional wheel-to-XY routing.
-- Added ten live-editable 128-step sequencing lanes across eight pages, parameter
-  locks, per-slot randomization masks and sound/step/page/all-page targeting.
-- Reworked synthesis around block-rate preparation, silent-slot skipping and
-  paired voice rendering across both cores. Retained near-identical sound to the
-  preserved renderer; automatic overload voice removal remains disabled.
-- Limited shared polyphony to 1–8 voices, default four. Lowered master output by
-  6 dB before the limiter, added a global limiter switch/reduction readout and
-  refined release-fader response for short releases within the 0–10 second range.
+- Added ten live-editable 128-step sequencing lanes across eight pages, parameter locks, per-slot randomization masks and sound/step/page/all-page targeting.
+- Reworked synthesis around block-rate preparation, silent-slot skipping and paired voice rendering across both cores. Retained near-identical sound to the preserved renderer; automatic overload voice removal remains disabled.
+- Limited shared polyphony to 1–8 voices, default four. Lowered master output by 6 dB before the limiter, added a global limiter switch/reduction readout and refined release-fader response for short releases within the 0–10 second range.
 
 ### Controls, effects and storage
 
-- Added direct A–D and X/Y navigation, a Home screen, guarded preset loading,
-  Shift shortcuts, contextual envelope faders and output visualizers.
-- Assigned alternating volume/pan mixer knobs to each slot: K1/K2 A, K3/K4 B,
-  K5/K6 C and K7/K8 D. Added distortion, chorus, delay and reverb controls.
-- Added sixteen on-device sound-patch slots after storage setup. Sound patches
-  preserve sound/modulation/effects and musical settings, not full sequences.
-- Added firmware-specific browser project import/export and a hardware-layout
-  simulator sharing the C runtime. Project format 4 stores slot LFOs and migrates
-  formats 1–3 with that modulation disabled.
-- Added a visible Home build tag. The current normal configuration retains both
-  cores and USB audio; USB diagnostic pages are opt-in build features.
+- Added direct A–D and X/Y navigation, a Home screen, guarded preset loading, Shift shortcuts, contextual envelope faders and output visualizers.
+- Assigned alternating volume/pan mixer knobs to each slot: K1/K2 A, K3/K4 B, K5/K6 C and K7/K8 D. Added distortion, chorus, delay and reverb controls.
+- Added four user banks of sixteen sound-patch slots after storage setup, with matching browser-local banks and preservation of the original sixteen slots. PATCH Pad4 opens Banks: Pads1–4 select factory banks, Pads9–12 user banks. Arrows/K1 browse within the selected bank. Saving from a factory bank first selects a user destination; confirmation protects existing user sounds. Sound patches preserve sound/modulation/effects and musical settings, not full sequences.
+- Added firmware-specific browser project import/export and a hardware-layout simulator sharing the C runtime. Project format 4 stores slot LFOs and migrates formats 1–3 with that modulation disabled.
+- Added a visible Home build tag. The current normal configuration retains both cores and USB audio; USB diagnostic pages are opt-in build features.
 
 ### MIDI and installation
 
-- Added Global MIDI CHANNEL, internal/external MIDI CLOCK and optional incoming
-  Start/Continue/Stop control. External clock drives sequencing and measured tempo;
-  these device settings are persisted. BUILD 5 introduced clock/transport following.
-- Added outgoing key, wheel and sustain MIDI queuing on the selected channel;
-  host reception remains unresolved, as described below.
-- Renamed USB manufacturer/product strings to MMI Studios / TLBX-1 Animate SMK37,
-  with audio and updater suffixes, while retaining VID/PID.
-- Made the repository's browser updater use the device-updater-first route by
-  default: select the verified package, confirm saved work, start the device
-  updater, then install. A single SMK output is selected automatically; multiple
-  candidates require selection. Direct identity probing remains under Other options.
-- Accepted all four TLBX-1 firmware USB names and legacy SMK/Melodee names so users
-  can switch instruments. Made raw MIDI diagnostics opt-in with `?rawlog`.
-- Added portable/official-updater packaging, reviewed-candidate checks and a Windows
-  updater launcher. Kept source dependencies local and official stock firmware
-  user-supplied, with separate licensing/provenance for waveform assets.
+- Added Global MIDI CHANNEL, internal/external MIDI CLOCK and optional incoming Start/Continue/Stop control. External clock drives sequencing and measured tempo; these device settings are persisted. BUILD 5 introduced clock/transport following.
+- Added outgoing key, wheel and sustain MIDI queuing on the selected channel; host reception remains unresolved, as described below.
+- Renamed USB manufacturer/product strings to MMI Studios / TLBX-1 Animate SMK37, with audio and updater suffixes, while retaining VID/PID.
+- Made the repository's browser updater use the device-updater-first route by default: select the verified package, confirm saved work, start the device updater, then install. A single SMK output is selected automatically; multiple candidates require selection. Direct identity probing remains under Other options.
+- Accepted all four TLBX-1 firmware USB names and legacy SMK/Melodee names so users can switch instruments. Made raw MIDI diagnostics opt-in with `?rawlog`.
+- Added portable/official-updater packaging, reviewed-candidate checks and a Windows updater launcher. Kept source dependencies local and official stock firmware user-supplied, with separate licensing/provenance for waveform assets.
 
 ### Known limitations
 
-- Running-firmware USB MIDI output and reliable cold-start identity replies remain
-  unresolved. The device-updater route is a workaround, not a USB MIDI-out fix.
-  See [the investigation](docs/USB_MIDI_OUT_INVESTIGATION.md).
-- Full on-device sequence/project saving, TRS MIDI, arbitrary source import and
-  selectable sample rate/bit depth are not implemented.
-- Owner-reported BUILD 5 use stayed synchronized with FL Studio and an Elektron
-  Syntakt for a 17½-minute jam. This does not establish outgoing MIDI operation
-  or exhaustive acceptance of every feature.
+- Running-firmware USB MIDI output and reliable cold-start identity replies remain unresolved. The device-updater route is a workaround, not a USB MIDI-out fix. See [the investigation](docs/USB_MIDI_OUT_INVESTIGATION.md).
+- Full on-device sequence/project saving, TRS MIDI, arbitrary source import and selectable sample rate/bit depth are not implemented.

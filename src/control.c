@@ -9,6 +9,7 @@ void ac_control_button(ac_controls*c,unsigned b,int down,uint32_t ms,ac_emit emi
  uint32_t bit=1u<<b;int old=!!(c->buttons&bit);if(down)c->buttons|=bit;else c->buttons&=~bit;
  if(b==AC_SHIFT){if(down&&!old)c->shift_since=ms;c->shift=!!down;return;}if(!down||old)return;
  if(c->view==AC_VIEW_CONFIRM&&b!=AC_PLAY){if(b==AC_PARA&&!c->shift)ac_send(c,AC_PATCH_CONFIRM,0,0,emit,u);else if(b==AC_LEFT||(b==AC_GLOBE&&c->shift)){ac_send(c,AC_PATCH_CANCEL,0,0,emit,u);if(b==AC_GLOBE)ac_view_set(c,AC_VIEW_HOME,emit,u);}return;}
+ if(c->view==AC_VIEW_BANKS&&!c->shift&&(b==AC_LEFT||b==AC_PARA)){ac_send(c,AC_PATCH_CANCEL,0,0,emit,u);return;}
  switch(b){
  case AC_PLAY:ac_send(c,AC_PLAY_TOGGLE,0,0,emit,u);break;
  case AC_REC:if(!c->shift)ac_send(c,AC_RECORD_TOGGLE,0,0,emit,u);else if((uint32_t)(ms-c->shift_since)>=500)ac_send(c,AC_STEP_CLEAR,c->step_page,0,emit,u);break;
@@ -37,7 +38,8 @@ void ac_control_pad(ac_controls*c,unsigned p,int down,ac_emit emit,void*u){
  if(p>=16)return;
  uint16_t bit=(uint16_t)(1u<<p);int old=!!(c->pads&bit);if(down)c->pads|=bit;else{c->pads&=(uint16_t)~bit;c->edit_pads&=(uint16_t)~bit;}if(!down||old)return;
  if(c->view==AC_VIEW_CONFIRM){if(!c->shift&&p<2)ac_send(c,p==0?AC_PATCH_CONFIRM:AC_PATCH_CANCEL,0,0,emit,u);return;}
- if(!c->shift&&c->view==AC_VIEW_PATCHES){if(p<3)ac_send(c,p==0?AC_PATCH_LOAD_REQUEST:p==1?AC_PATCH_CANCEL:AC_PATCH_SAVE_REQUEST,0,0,emit,u);return;}
+ if(!c->shift&&c->view==AC_VIEW_PATCHES){if(p<4)ac_send(c,p==0?AC_PATCH_LOAD_REQUEST:p==1?AC_PATCH_CANCEL:p==2?AC_PATCH_SAVE_REQUEST:AC_PATCH_BANKS,0,0,emit,u);return;}
+ if(!c->shift&&c->view==AC_VIEW_BANKS){if(p<4|| (p>=8&&p<12))ac_send(c,AC_PATCH_BANK_SELECT,0,p<4?p:p-4,emit,u);return;}
  if(c->shift){if(p==4){c->slot=(c->slot+1)%4;ac_send(c,AC_SLOT_SELECT,0,c->slot,emit,u);ac_view_set(c,AC_VIEW_PARAM,emit,u);return;}static const ac_view modes[8]={AC_VIEW_LANES,AC_VIEW_SEQ,AC_VIEW_PARAM,AC_VIEW_MIXER,AC_VIEW_PARAM,AC_VIEW_MASK,AC_VIEW_ROUTE,AC_VIEW_MOD};if(p==7)c->mod_bank=0;if(p<8)ac_view_set(c,modes[p],emit,u);else if(p==15)ac_view_set(c,AC_VIEW_VIS,emit,u);return;}
  if(c->view==AC_VIEW_HOME){if(p<4){c->slot=(uint8_t)p;ac_send(c,AC_SLOT_SELECT,0,p,emit,u);ac_view_set(c,AC_VIEW_PARAM,emit,u);}else if(p<6){c->mod_bank=(uint8_t)(p-4);ac_view_set(c,AC_VIEW_MOD,emit,u);}else if(p==8)ac_send(c,AC_PATCH_BROWSE,0,0,emit,u);else if(p==14)ac_send(c,AC_PATCH_SAVE_REQUEST,0,0,emit,u);else if(p==6)ac_view_set(c,AC_VIEW_MIXER,emit,u);else if(p==7)ac_view_set(c,AC_VIEW_SEQ,emit,u);else if(p==9){c->return_view=AC_VIEW_HOME;c->global_page=0;ac_view_set(c,AC_VIEW_GLOBAL,emit,u);}else if(p==10)ac_view_set(c,AC_VIEW_MASK,emit,u);else if(p==11)ac_view_set(c,AC_VIEW_ROUTE,emit,u);else if(p==12)ac_view_set(c,AC_VIEW_FX,emit,u);else if(p==15)ac_view_set(c,AC_VIEW_VIS,emit,u);}
  else if(c->view==AC_VIEW_LANES&&p<10){c->lane=(uint8_t)p;ac_send(c,AC_LANE_SELECT,0,p,emit,u);ac_view_set(c,AC_VIEW_PARAM,emit,u);}

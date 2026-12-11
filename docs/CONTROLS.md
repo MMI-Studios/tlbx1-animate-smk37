@@ -25,18 +25,27 @@ opens Sequencer. Pads 9, 10, 11, 12 and 13 open Patches, Global, Masks, Routing 
 Effects; Pad 15 requests Save and Pad 16 opens the visualizer.
 
 **PATCH** opens the sound browser without changing the sound. Left/right or K1
-browses 22 factory entries and sixteen user slots: the six original sounds
-(VECTOR … USER VECTOR), then sixteen factory sounds **with sequences** (WAVE
-STATION … ENDLESS), then User 01–16. Pad 1 (or PATCH again) requests
-Load; Pad 2 returns Home; Pad 3 requests Save. **Shift + PATCH** requests Save
-directly, using the selected user slot or User 01 when a factory sound is selected.
+browses the sixteen patches in the selected bank. **Pad 4 opens Banks**:
+Pads 1–4 select Factory 1–4; Pads 9–12 select User 1–4. Unassigned pads are
+inactive. PATCH, Left or PARA return from Banks without changing the sound or
+selected patch. The selected
+bank's LED flashes; its patches appear after selection.
+Factory 1 preserves the original first sixteen sounds. Factory 2 is Industrial,
+Factory 3 Ambient, and Factory 4 Techno/Trance, with sixteen 128-step compositions
+each. The six displaced original compositions remain downloadable from the
+simulator's archive link, ready to restore using Import project.
+Pad 1 (or PATCH again) requests Load; Pad 2 returns Home; Pad 3 requests Save.
+**Shift + PATCH** also requests Save. From a factory bank, Save opens the
+user-bank picker first: select Pad 9–12, browse the destination with K1/arrows,
+then press Pad 3 to save. Factory banks cannot be overwritten. Existing User
+01–16 saves remain in User Bank 1; there are now sixty-four user destinations.
 In either confirmation screen, **Pad 1 or PARA confirms**, and **Pad 2 or Left
 cancels**. Loading replaces the sound; saving replaces the selected user slot.
 
 A sound patch includes all four slots, the bank wave held by each wave register,
 their rendering modes, vector modulation, effects and musical settings. It does
 **not** save the sequence or its step locks; loading a sound leaves those intact.
-The sixteen factory sounds with sequences are the exception: their confirmation
+The factory sounds with sequences are the exception: their confirmation
 reads LOAD SOUND + SEQ, and loading one replaces all ten lanes (steps and locks)
 and sets tempo, length and division. Transport keeps playing or stays stopped.
 Patches saved before the wave bank load with the original four waves. Browser project export remains the full

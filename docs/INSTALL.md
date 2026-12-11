@@ -6,7 +6,26 @@ preserve historical hashes and observations; their failures or pending tests
 do not override the current hardware report. The owner reports no further
 audio-processing issues so far on the current build. Detailed storage and
 peripheral acceptance remains separate. The simulator was rebuilt for the new
-slot-LFO candidate below.
+current patch-bank candidate below.
+
+## Candidate 2026-12-10: four factory and four user banks
+
+PATCH → Pad 4 selects banks: Pads 1–4 factory, Pads 9–12 user, sixteen
+patches per bank. Existing factory sounds and the original sixteen user saves
+are retained. The additional user banks share verified A/B storage records;
+initialization remains an explicit backed-up operation for unowned, nonblank
+storage. See [PATCH_BANKS.md](PATCH_BANKS.md) for the controls and scoped checks.
+
+Native/audio/storage regressions, WASM and SMK builds, browser save/reload and
+offline packaging passed. No device was flashed; physical save/reboot/load and
+new-preset listening remain unverified.
+
+| File under `build/smk/` | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` | `4152c6cb96851dcc3e2203a5476cb7d0548c24e34a5e3fca7a35c0f901a61c19` |
+| `animate-update.bin` | `a01d8bcd218446535ec415b6ba07a70c460ab0c94dbe92b3941b44aedbd12ada` |
+| `Animate-SMK-37-Pro_982.fwsc` | `ef320bcd817f98391f39a34bc2ad265fff029aa496832f24239e07bec6161602` |
+| `Animate-SMK-37_982.fwsc` | `b906a8ece51f0b303f00f12a58535b2ba06034a5ed9708fe8234278d5746619b` |
 
 ## Candidate 2026-12-09e: About page "BUILD 7" and website
 

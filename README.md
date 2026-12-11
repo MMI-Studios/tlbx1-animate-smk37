@@ -1,83 +1,46 @@
 # TLBX: Animate firmware
 
-![Static Badge](https://img.shields.io/badge/Version-0.1.0-orange)
+![Static Badge](https://img.shields.io/badge/Version-0.1.1-orange)
 
 See [CHANGELOG.md](CHANGELOG.md) for consolidated changes and current MIDI/updater limitations.
 
-This firmware brings a reduced version of the Animate vector synthesizer to
-the M-VAVE SMK-37 Pro. It has four wavetable slots A–D:
-**one instrument, one sequencer with ten 128-step lanes**, and a 289-wave bank.
-It is unofficial and not affiliated with M-VAVE.
+This firmware brings a reduced version of the Animate vector synthesizer to the M-VAVE SMK-37 Pro. It has four wavetable slots A–D: **one instrument, one sequencer with ten 128-step lanes**, and a 289-wave bank. It is unofficial and not affiliated with M-VAVE.
 
 ## Current hardware baseline
 
-**New candidate (2026-12-04):** finer short-release fader control across the
-existing 0–10 second range, global limiter On/Off with a reduction readout,
-6 dB quieter output than the previous build, and targetable slot LFOs with
-0.1 Hz normal / Shift-held 0.01 Hz rate adjustment, built for
-SMK and simulator and packaged offline. See [candidate installation details](docs/INSTALL.md)
-for hashes and [the control guide](docs/CONTROLS.md#targetable-lfo-per-slot).
-The new modulation still needs hardware timing/listening and save/reload checks.
+**New candidate (2026-12-10):** four factory and four user banks of sixteen patches, with PATCH → Pad 4 bank selection. Bank 1 and user saves are preserved; Banks 2–4 are Industrial, Ambient and Techno/Trance, with 128-step compositions. Six displaced originals are available as [archived browser projects](web/legacy-factory.html). See [patch banks](docs/PATCH_BANKS.md) for navigation and validation, and `build/smk/package-report.json` for the current packaged hashes. Physical save/reboot/load and listening checks for this candidate remain pending.
 
-The build installed on 2026-11-30 is working well on the owner's SMK-37 Pro.
-The owner reports no further audio-processing issues so far. Preserve this
-working baseline; earlier reports of clipping and voice loss describe older
-builds, not a currently reproduced fault.
+The build installed on 2026-11-30 is working well on the owner's SMK-37 Pro. The owner reports no further audio-processing issues so far. Preserve this working baseline; earlier reports of clipping and voice loss describe older builds, not a currently reproduced fault.
 
-- Portable update SHA-256: `dd34b507917a397b2541d722ba02baf90aced3e5900b73f2670c1a0cc62a7fd8`.
-- Application size: 433348 bytes. All package hashes are in [INSTALL.md](docs/INSTALL.md).
-- Polyphony: **1–8 voices, default 4**. Previously saved values above eight clamp
-  to eight. Change the limit while no voices are sounding.
+- Current portable update: `build/smk/animate-update.bin`; the package report identifies the exact local candidate. Earlier hashes in [INSTALL.md](docs/INSTALL.md) belong to their dated builds.
+- Polyphony: **1–8 voices, default 4**. Previously saved values above eight clamp to eight. Change the limit while no voices are sounding.
 - Master output is 6 dB lower before the limiter for improved headroom.
-- Scanner pacing and silent-slot skipping reduce processing work. Optional
-  **FILTER MODE: SLOT / VOICE** selects per-slot filters or slot A's filter
-  applied to the combined voice. Automatic overload voice shedding remains off.
+- Scanner pacing and silent-slot skipping reduce processing work. Optional **FILTER MODE: SLOT / VOICE** selects per-slot filters or slot A's filter applied to the combined voice. Automatic overload voice shedding remains off.
 
-This is owner-reported musical use, not an exhaustive maximum-load or feature
-acceptance pass. Detailed patch save/power-cycle/reload and tactile-control
-acceptance have not been separately recorded.
+This is owner-reported musical use, not an exhaustive maximum-load or feature acceptance pass. Detailed patch save/power-cycle/reload and tactile-control acceptance have not been separately recorded.
 
 ## What is implemented
 
-- Four wavetable slots A–D with individual controls, envelopes, filters,
-  playback windows, position modulation and independently masked randomization.
-- The original four waves plus 285 curated tables, browsed by name with K1.
-  Sixteen factory sounds include sequences. Every factory sound is an Animate
-  patch using this same engine; the sound names do not identify other engines.
-- Independent X/Y vector modulation, Hold, arp/repeat, scale/chord mapping,
-  pitch/mod wheels and optional wheel-to-XY routing.
-- One targetable LFO per slot: all twenty slot controls, including pan and the
-  four loaded source registers. **Shift + PARA → Left** opens SLOT LFO; pads
-  **1–4** switch slots, K1 selects the target and K4 sets depth. New modulation
-  defaults off and saves with sound patches and browser projects.
-- Ten live-editable sequencing lanes, each with 128 steps across eight pages,
-  parameter locks and targeted step/page/all-page randomization. Edits work
-  during playback; Stop/Play is not required to apply them.
+- Four wavetable slots A–D with individual controls, envelopes, filters, playback windows, position modulation and independently masked randomization.
+- The original four waves plus 285 curated tables, browsed by name with K1. Four factory banks contain 64 sounds, 58 with sequences. Every factory sound is an Animate patch using this same engine; the sound names do not identify other engines.
+- Independent X/Y vector modulation, Hold, arp/repeat, scale/chord mapping, pitch/mod wheels and optional wheel-to-XY routing.
+- One targetable LFO per slot: all twenty slot controls, including pan and the four loaded source registers. **Shift + PARA → Left** opens SLOT LFO; pads **1–4** switch slots, K1 selects the target and K4 sets depth. New modulation defaults off and saves with sound patches and browser projects.
+- Ten live-editable sequencing lanes, each with 128 steps across eight pages, parameter locks and targeted step/page/all-page randomization. Edits work during playback; Stop/Play is not required to apply them.
 - Mixer knobs alternate volume/pan: K1/K2 slot A, K3/K4 B, K5/K6 C, K7/K8 D.
-- Home navigation, guarded patch loading/saving, output visualizers and a
-  hardware-layout browser simulator sharing the C runtime.
-- Sixteen on-device **sound-patch** slots after storage setup. These preserve
-  sound, modulation, effects and musical settings, **not the sequencer project**.
-  Browser project export/import preserves the full instrument and sequence.
+- Home navigation, guarded patch loading/saving, output visualizers and a hardware-layout browser simulator sharing the C runtime.
+- Four user banks provide 64 on-device **sound-patch** slots after storage setup. These preserve sound, modulation, effects and musical settings, **not the sequencer project**. Browser project export/import preserves the full instrument and sequence.
 
-For direct access, press **PARA**, then pads **1–4** for A–D or **5/6** for X/Y
-modulation. **Shift + PARA** opens X modulation from any view.
-See [CONTROLS.md](docs/CONTROLS.md) for the complete control map.
+For direct access, press **PARA**, then pads **1–4** for A–D or **5/6** for X/Y modulation. **Shift + PARA** opens X modulation from any view. See [CONTROLS.md](docs/CONTROLS.md) for the complete control map.
 
 ## Simulator status
 
-The simulator was rebuilt from the shared firmware source on 2026-12-04,
-including the new targetable slot LFOs. This candidate is newer than the accepted
-hardware baseline above; hardware acceptance of the new modulation is pending.
+The simulator was rebuilt from the shared firmware source on 2026-12-10, including the bank browser and 64 browser-persistent user slots. Browser saves are separate from device storage; this does not establish hardware acceptance.
 
-After rebuilding, serve **this repository's root** and open
-[http://127.0.0.1:8795/web/](http://127.0.0.1:8795/web/), then enable audio.
-The updater is at `/web/update.html` on the same server.
+After rebuilding, serve **this repository's root** and open [http://127.0.0.1:8795/web/](http://127.0.0.1:8795/web/), then enable audio. The updater is at `/web/update.html` on the same server.
 
 ## Build and run
 
-Linux x86-64 or WSL; details are in [BUILDING.md](docs/BUILDING.md).
-Run these commands from this repository's root:
+Linux x86-64 or WSL; details are in [BUILDING.md](docs/BUILDING.md). Run these commands from this repository's root:
 
 ```sh
 # Tools: C compiler, Python 3.10+ with venv, Node.js 22+, curl, xz
@@ -98,49 +61,27 @@ export JIELI_TOOLCHAIN="$PWD/tools-local/jieli/toolchain"
 python tools/build.py smk
 ```
 
-Build products are in `build/smk/`. Packaging an installable update additionally
-requires the user-supplied official SMK-37 Pro V016 firmware; it is not distributed
-here. See [assets/stock/README.md](assets/stock/README.md), then run
-`node tools/package.mjs`. Packaging retains the reviewed-candidate hash check.
-Follow [INSTALL.md](docs/INSTALL.md) for device installation and storage setup.
+Build products are in `build/smk/`. Packaging an installable update additionally requires the user-supplied official SMK-37 Pro V016 firmware; it is not distributed here. See [assets/stock/README.md](assets/stock/README.md), then run `node tools/package.mjs`. Packaging retains the reviewed-candidate hash check. Follow [INSTALL.md](docs/INSTALL.md) for device installation and storage setup.
 
-Source dependencies, curated WAVs and reference fixtures are local to this
-repository. Compilers are installed separately; no other source checkout is
-required. See [REPOSITORY.md](docs/REPOSITORY.md).
+Source dependencies, curated WAVs and reference fixtures are local to this repository. Compilers are installed separately; no other source checkout is required. See [REPOSITORY.md](docs/REPOSITORY.md).
 
 ## Remaining capabilities
 
-These are possible future extensions, not requirements to keep changing the
-working audio engine:
+These are possible future extensions, not requirements to keep changing the working audio engine:
 
 - Full on-device sequence/project saving.
 - TRS MIDI.
 - User-selectable sample rate and bit depth; current audio is 44.1 kHz / 16-bit PCM.
 - Arbitrary sample/wavetable import beyond the included bank.
 
-Browser projects are firmware-specific, not interchangeable with other
-applications' project formats. The current maintenance work is simulator
-alignment and recording any additional real-world findings. There is no
-current evidence requiring another DSP rewrite.
+Browser projects are firmware-specific, not interchangeable with other applications' project formats. The current maintenance work is simulator alignment and recording any additional real-world findings. There is no current evidence requiring another DSP rewrite.
 
 ## Implementation references
 
-The active voice kernel is `src/baseline/voice_kernel.c`, with block-rate
-preparation and voices paired across CPU0/CPU1. Its sound contract is
-near-identical output relative to the preserved per-sample renderer, not
-bit-identical output. See [SOUND_CONTRACT.md](docs/SOUND_CONTRACT.md),
-[HARDWARE_BUILD.md](docs/HARDWARE_BUILD.md) and [PERFORMANCE.md](docs/PERFORMANCE.md).
-Historical parameter comparisons are in [DESKTOP_PARITY.md](docs/DESKTOP_PARITY.md);
-they are not the current implementation-status checklist.
+The active voice kernel is `src/baseline/voice_kernel.c`, with block-rate preparation and voices paired across CPU0/CPU1. Its sound contract is near-identical output relative to the preserved per-sample renderer, not bit-identical output. See [SOUND_CONTRACT.md](docs/SOUND_CONTRACT.md), [HARDWARE_BUILD.md](docs/HARDWARE_BUILD.md) and [PERFORMANCE.md](docs/PERFORMANCE.md). Historical parameter comparisons are in [DESKTOP_PARITY.md](docs/DESKTOP_PARITY.md); they are not the current implementation-status checklist.
 
-`reference/desktop_voice.c/.h` is an abandoned, unbuilt experiment, not the
-active synthesis implementation. Preserve the established sound and control
-contract when making future changes.
+`reference/desktop_voice.c/.h` is an abandoned, unbuilt experiment, not the active synthesis implementation. Preserve the established sound and control contract when making future changes.
 
 ## License
 
-Firmware code is GPL-3.0-only ([LICENSE](LICENSE)), with Melodee/Felucca and
-other attribution in [LICENSING.md](LICENSING.md). Third-party Korg, Access Virus
-and Spectral Growl waveform data and the stock M-VAVE packaging input are not
-covered by that code license. Preserve their separate provenance and publication
-qualifications.
+Firmware code is GPL-3.0-only ([LICENSE](LICENSE)), with Melodee/Felucca and other attribution in [LICENSING.md](LICENSING.md). Third-party Korg, Access Virus and Spectral Growl waveform data and the stock M-VAVE packaging input are not covered by that code license. Preserve their separate provenance and publication qualifications.

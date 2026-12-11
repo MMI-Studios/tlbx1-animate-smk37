@@ -2,13 +2,13 @@
 #define ANIMATE_PATCH_H
 #include <stdint.h>
 enum {AF_PATCH_IDLE,AF_PATCH_LOAD,AF_PATCH_SAVE};
-/* Browser entries: 0..5 original sounds, 6..21 factory sounds with sequences,
- * 22..37 user slots 1..16. Origins 38/39 mark an imported patch / a session. */
+/* Browser entries: 0..63 factory sounds (original22 retained), 64..127 user
+ * sounds, sixteen per bank. Origins128/129 mark imported patches / sessions. */
 #define AF_PATCH_ORIGINALS 6u
-#define AF_PATCH_FACTORY 22u
-#define AF_PATCH_ENTRIES 38u
-#define AF_PATCH_IMPORTED 38u
-#define AF_PATCH_SESSION 39u
+#define AF_PATCH_FACTORY 64u
+#define AF_PATCH_ENTRIES 128u
+#define AF_PATCH_IMPORTED 128u
+#define AF_PATCH_SESSION 129u
 /* Name of browser entry 0..AF_PATCH_FACTORY-1. */
 const char *af_patch_factory_name(unsigned index);
 enum {AF_PATCH_READY,AF_PATCH_SAVED,AF_PATCH_LOADED,AF_PATCH_ERROR,AF_PATCH_BUSY};
@@ -25,6 +25,7 @@ void af_patch_origin(unsigned index);
 unsigned af_patch_confirm_kind(void);
 unsigned af_patch_occupied(void);
 void af_patch_slots(unsigned mask);
+void af_patch_slots_bank(unsigned bank,unsigned mask);
 int af_patch_select(unsigned index);
 int af_patch_load(unsigned index);
 int af_patch_save(unsigned slot);

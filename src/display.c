@@ -43,7 +43,7 @@ const uint8_t *ac_display_font(void){return &display_font[0][0];}
 enum {AC_BG=0x0841,AC_INK=0xF79F,AC_PURPLE=0xC1DF,AC_DEEP=0x486F,AC_ORANGE=0xE364,AC_MUTED=0xACD8,AC_DIM=0x5AAD,AC_SLATE=0x2946,AC_BEAT=0x3A0B};
 /* Short build label on Home (bump per installed test build). */
 #ifndef AC_BUILD_TAG
-#define AC_BUILD_TAG "7"
+#define AC_BUILD_TAG "8"
 #endif
 #ifndef AC_VERSION
 #define AC_VERSION "0.1"
@@ -99,12 +99,12 @@ static void ac_steps(const ac_controls*c,const ac_display_source*s,unsigned fiel
   ac_rect(5+k%8*29,AC_LEGEND+k/8*15,25,10,color);}
 }
 void ac_display_draw(const ac_controls*c,const ac_display_source*s){
- static const char*views[]={"SEQUENCER","PARAM","MIXER","LANES","RANDOM MASK","RANDOM ROUTE","VISUALIZER","GLOBAL","MODULATION","EFFECTS","ANIMATE","PATCHES","CONFIRM"};
+ static const char*views[]={"SEQUENCER","PARAM","MIXER","LANES","RANDOM MASK","RANDOM ROUTE","VISUALIZER","GLOBAL","MODULATION","EFFECTS","ANIMATE","PATCHES","CONFIRM","BANKS"};
  static const char*globals[]={"AUDIO","TIMING","ENGINE","SCALE","CHORD","USB MIDI","USB TX","OVERLOAD"};static const char*mods[]={"VECTOR X","VECTOR Y","SLOT WT LFO","SLOT LFO"};
  used=0;ac_rect(0,0,240,240,AC_BG);
  char title[12]="SLOT A";if(c->view==AC_VIEW_PARAM)title[5]=(char)('A'+c->slot%4);
  int fine=c->shift&&c->view==AC_VIEW_MOD&&c->mod_bank==3;
- const char*name=fine?"LFO FINE":c->shift?"SHIFT":c->view==AC_VIEW_PARAM?title:c->view==AC_VIEW_MOD?mods[c->mod_bank%4]:views[c->view<=AC_VIEW_CONFIRM?c->view:0];
+ const char*name=fine?"LFO FINE":c->shift?"SHIFT":c->view==AC_VIEW_PARAM?title:c->view==AC_VIEW_MOD?mods[c->mod_bank%4]:views[c->view<=AC_VIEW_BANKS?c->view:0];
  ac_header(c,s,name,c->shift?AC_ORANGE:AC_INK);
  if(c->shift&&!fine){
   /* Paired shortcuts in two columns, then full-width long actions. */
@@ -121,23 +121,32 @@ void ac_display_draw(const ac_controls*c,const ac_display_source*s){
   ac_rect(8,AC_ROW0+39,224,1,AC_SLATE);
   static const char*menu[16]={"SLOT A","SLOT B","SLOT C","SLOT D","X MOD","Y MOD","MIX","SEQ","PATCH","GLOBAL","MASK","ROUTE","FX","","SAVE","VIS"};
   for(unsigned i=0;i<16;i++){if(!*menu[i])continue;unsigned col=i%2,y=78+(i/2)*17,x=col?124:8;char n[4];ac_format(n,(int)i+1);ac_text_right(x+24,y,24,AC_ORANGE,n);ac_textc(x+30,y,84,AC_INK,menu[i]);}
-  ac_textc(154,78+6*17,84,AC_DIM,"BUILD " AC_BUILD_TAG); /* free menu cell 14: confirms which build is running */
  }
  else if(c->view==AC_VIEW_PATCHES){
   const char*patch=ac_value(s,c->lane,c->slot,AC_D_STATUS,1);ac_textc(8,AC_ROW0+4,224,AC_INK,patch?patch:"SELECT PATCH");
-  int factory=ac_get(s,c->lane,c->slot,AC_D_STATUS,1)<22,saved=ac_get(s,c->lane,c->slot,AC_D_STATUS,2)!=0;
+  unsigned selected=(unsigned)ac_get(s,c->lane,c->slot,AC_D_STATUS,1);int factory=selected<64,saved=ac_get(s,c->lane,c->slot,AC_D_STATUS,2)!=0;
   ac_textc(8,AC_ROW0+24,224,factory?AC_MUTED:saved?AC_PURPLE:AC_DIM,factory?"FACTORY PATCH":saved?"USER SLOT: SAVED":"USER SLOT: EMPTY");
   ac_rect(8,AC_ROW0+46,224,1,AC_SLATE);
   ac_textc(8,92,228,AC_MUTED,"ARROWS / K1 BROWSE");
   ac_textc(8,118,60,AC_ORANGE,"PAD 1");ac_textc(80,118,152,AC_INK,"LOAD");
   ac_textc(8,138,60,AC_ORANGE,"PAD 2");ac_textc(80,138,152,AC_INK,"HOME");
   ac_textc(8,158,60,AC_ORANGE,"PAD 3");ac_textc(80,158,152,AC_INK,"SAVE");
+  ac_textc(8,178,60,AC_ORANGE,"PAD 4");ac_textc(80,178,152,AC_INK,"BANKS");
+  char bank[]="F1 / PATCH 01";bank[0]=factory?'F':'U';bank[1]=(char)('1'+selected/16%4);bank[11]=(char)('0'+(selected%16+1)/10);bank[12]=(char)('0'+(selected%16+1)%10);ac_textc(8,72,228,AC_PURPLE,bank);
   ac_textc(8,AC_LEGEND,228,AC_DIM,"BROWSE KEEPS SOUND");
  }
+ else if(c->view==AC_VIEW_BANKS){
+  ac_textc(8,AC_ROW0+4,224,AC_INK,c->patch_save_bank?"CHOOSE USER BANK":"SELECT PATCH BANK");
+  ac_textc(8,AC_ROW0+30,224,AC_MUTED,"16 PATCHES PER BANK");
+  static const char* banks[]={"1 F1 ORIGINALS","2 F2 INDUSTRIAL","3 F3 AMBIENT","4 F4 TECHNO-TRANCE"};
+  for(unsigned b=0;b<4;b++)ac_textc(8,90+b*20,224,c->patch_save_bank?AC_DIM:AC_INK,banks[b]);
+  ac_textc(8,184,224,AC_PURPLE,"PADS 9-12: USER 1-4");
+  ac_textc(8,AC_LEGEND,228,AC_DIM,"PATCH: BACK");
+ }
  else if(c->view==AC_VIEW_CONFIRM){
-  int save=ac_get(s,c->lane,c->slot,AC_D_STATUS,3)==2;ac_textc(8,AC_ROW0+4,228,AC_ORANGE,save?"SAVE SOUND PATCH?":"LOAD SOUND PATCH?");
+  int save=ac_get(s,c->lane,c->slot,AC_D_STATUS,3)==2;unsigned selected=(unsigned)ac_get(s,c->lane,c->slot,AC_D_STATUS,1);int sequence=!save&&selected>=6&&selected<64;ac_textc(8,AC_ROW0+4,228,AC_ORANGE,save?"SAVE SOUND PATCH?":sequence?"LOAD SOUND + SEQ?":"LOAD SOUND PATCH?");
   const char*patch=ac_value(s,c->lane,c->slot,AC_D_STATUS,1);ac_textc(8,AC_ROW0+28,228,AC_INK,patch?patch:"PATCH");
-  ac_textc(8,AC_ROW0+56,228,AC_MUTED,save?(ac_get(s,c->lane,c->slot,AC_D_STATUS,2)?"OVERWRITE THIS SLOT":"SAVE TO EMPTY SLOT"):(ac_get(s,c->lane,c->slot,AC_D_STATUS,0)?"REPLACE UNSAVED EDIT":"REPLACE SOUND"));
+  ac_textc(8,AC_ROW0+56,228,AC_MUTED,save?(ac_get(s,c->lane,c->slot,AC_D_STATUS,2)?"OVERWRITE THIS SLOT":"SAVE TO EMPTY SLOT"):sequence?"REPLACE SEQ + TEMPO":(ac_get(s,c->lane,c->slot,AC_D_STATUS,0)?"REPLACE UNSAVED EDIT":"REPLACE SOUND"));
   ac_rect(8,AC_ROW0+80,224,1,AC_SLATE);
   ac_textc(8,128,228,AC_PURPLE,"PAD 1 / PARA: YES");ac_textc(8,152,228,AC_DIM,"PAD 2 / LEFT: NO");
  }
