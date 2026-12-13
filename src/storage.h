@@ -3,7 +3,8 @@
 #define AF_STORAGE_H
 #include <stdint.h>
 #define AF_STORE_SLOTS 16u
-#define AF_STORE_MAX 1024u
+#define AF_STORE_MAX 3840u
+#define AF_STORE_PATCH_MAX 1024u
 #define AF_STORE_FIRST 0x9d000u
 #define AF_STORE_END 0xbd000u
 #define AF_STORE_MARKER 0xfe000u
@@ -35,4 +36,7 @@ int af_storage_load(af_storage *store,unsigned slot,void *data,unsigned capacity
 #define AF_SETTING_RECORDS ((4096u-256u)/16u)
 int af_storage_setting_load(af_storage *store,uint32_t key,uint32_t *value);
 int af_storage_setting_save(af_storage *store,uint32_t key,uint32_t value);
+int af_storage_patch_save(af_storage *store,unsigned slot,const void *data,unsigned bytes);
+int af_storage_patch_load(af_storage *store,unsigned slot,void *data,unsigned capacity);
+unsigned af_storage_patch_slots(af_storage *store,unsigned bank);
 #endif

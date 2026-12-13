@@ -1,12 +1,36 @@
 # Animate 982 installation and build history
 
-The first entry is the new offline candidate; the following installed entry is
-the owner's accepted baseline. Earlier candidate entries
-preserve historical hashes and observations; their failures or pending tests
-do not override the current hardware report. The owner reports no further
-audio-processing issues so far on the current build. Detailed storage and
-peripheral acceptance remains separate. The simulator was rebuilt for the new
-slot-LFO candidate below.
+## Reviewed package
+
+These files match the application pinned in [package-review.json](../tools/package-review.json)
+and its offline `build/smk/package-report.json`. They predate the storage read-error
+fix. Earlier entries below describe historical builds only.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `animate-candidate.bin` | 508976 | `a3795c304fc9e11dd4c7342eafc83d22641ee6d8a67309c581383b162ccbfbb2` |
+| `animate-update.bin` | 627712 | `adf5aede088892655f614a669179f4a9c7bd37ef0493f52c2e2300dac811339c` |
+| `Animate-SMK-37-Pro_982.fwsc` | 705252 | `fcf1f8a502bb6d3b5709990028b2d5ff9da19d5b1116835b38e953d8d52168ea` |
+| `Animate-SMK-37_982.fwsc` | 705252 | `9312448328f7036f043abe43a3b7216d90ad8f90ece1cd91dedc8e3d20d4a2b8` |
+
+## Candidate 2026-12-10: four factory and four user banks
+
+PATCH → Pad 4 selects banks: Pads 1–4 factory, Pads 9–12 user, sixteen
+patches per bank. Existing factory sounds and the original sixteen user saves
+are retained. The additional user banks share verified A/B storage records;
+initialization remains an explicit backed-up operation for unowned, nonblank
+storage. See [PATCH_BANKS.md](PATCH_BANKS.md) for the controls and scoped checks.
+
+Native/audio/storage regressions, WASM and SMK builds, browser save/reload and
+offline packaging passed. No device was flashed; physical save/reboot/load and
+new-preset listening remain unverified.
+
+| File under `build/smk/` | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` | `4152c6cb96851dcc3e2203a5476cb7d0548c24e34a5e3fca7a35c0f901a61c19` |
+| `animate-update.bin` | `a01d8bcd218446535ec415b6ba07a70c460ab0c94dbe92b3941b44aedbd12ada` |
+| `Animate-SMK-37-Pro_982.fwsc` | `ef320bcd817f98391f39a34bc2ad265fff029aa496832f24239e07bec6161602` |
+| `Animate-SMK-37_982.fwsc` | `b906a8ece51f0b303f00f12a58535b2ba06034a5ed9708fe8234278d5746619b` |
 
 ## Candidate 2026-12-09e: About page "BUILD 7" and website
 

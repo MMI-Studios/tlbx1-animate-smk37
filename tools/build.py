@@ -126,6 +126,9 @@ def main():
     exe=OUT/'animate-storage-test'
     subprocess.run(['cc','-std=c11','-O2','-I'+str(ROOT/'src'),str(ROOT/'src/storage.c'),str(ROOT/'tests/storage_test.c'),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
+    exe=OUT/'animate-storage-banks-test'
+    subprocess.run(['cc','-std=c11','-O2','-I'+str(ROOT/'src'),str(ROOT/'src/storage.c'),str(ROOT/'tests/storage_banks_test.c'),'-o',str(exe)],check=True)
+    subprocess.run([str(exe)],check=True)
     exe=OUT/'animate-storage-protocol-test'
     subprocess.run(['cc','-std=c11','-O2','-I'+str(ROOT/'src'),str(ROOT/'src/storage.c'),str(ROOT/'tests/storage_protocol_test.c'),'-o',str(exe)],check=True)
     subprocess.run([str(exe)],check=True)
