@@ -204,7 +204,8 @@ transport and successful import of all six archived projects. Hardware listening
 and ensemble audition remain owner checks; no device was flashed for this change.
 The genre WASM build, new genre-bank regression, existing browser bank/session
 checks and complete native runtime/reference-audio suite passed on 2026-12-10.
-Final genre SMK build/memory audit and offline packaging also passed: application
+For the current candidate, see the [reviewed package](INSTALL.md#reviewed-package).
+The historical 2026-12-10 genre build passed its memory audit and packaging with an application of
 496800 bytes; portable SHA-256
 81b355f89e7ff2005b61e9f3386924ececdb4ed98d2e4dab992952cd6423afd2.
 Chromium loaded all three genre banks through their confirmation UI and started

@@ -11,7 +11,7 @@ release dates. SMK-37_982 is the update identity, not a semantic release version
 - Preserved Factory Bank 1 and added Industrial, Ambient and Techno/Trance banks with distinct sounds, vector movement and 128-step compositions.
 - Coordinated genre patch tempos and keys with the other SMK instruments.
 - Added PATCH Pad 4 bank selection, factory selection on Pads 1–4 and user selection on Pads 9–12, with bank-local browsing and confirmed loading/saving.
-- Preserved existing user slots while extending device and browser storage to 64 sounds.
+- Preserved existing user slots while extending device and browser storage to 64 sounds. A failed read of either storage copy now stops the save before erasing any patches.
 - Archived six displaced original compositions as downloadable browser projects.
 - Updated simulator controls, factory labels, storage setup guidance and firmware packaging metadata.
 
@@ -31,7 +31,7 @@ release dates. SMK-37_982 is the update identity, not a semantic release version
 
 - Added direct A–D and X/Y navigation, a Home screen, guarded preset loading, Shift shortcuts, contextual envelope faders and output visualizers.
 - Assigned alternating volume/pan mixer knobs to each slot: K1/K2 A, K3/K4 B, K5/K6 C and K7/K8 D. Added distortion, chorus, delay and reverb controls.
-- Added four user banks of sixteen sound-patch slots after storage setup, with matching browser-local banks and preservation of the original sixteen slots. PATCH Pad4 opens Banks: Pads1–4 select factory banks, Pads9–12 user banks. Arrows/K1 browse within the selected bank. Saving from a factory bank first selects a user destination; confirmation protects existing user sounds. Sound patches preserve sound/modulation/effects and musical settings, not full sequences.
+- Added sixteen on-device sound-patch slots after storage setup. Sound patches preserve sound, modulation, effects and musical settings without storing full sequences.
 - Added firmware-specific browser project import/export and a hardware-layout simulator sharing the C runtime. Project format 4 stores slot LFOs and migrates formats 1–3 with that modulation disabled.
 - Added a visible Home build tag. The current normal configuration retains both cores and USB audio; USB diagnostic pages are opt-in build features.
 

@@ -19,7 +19,8 @@ for(let i=16;i<64;i++){
  const params=[];for(let slot=0;slot<4;slot++)for(let p=0;p<20;p++)params.push(e.af_get(0,slot,0,p));sounds.add(JSON.stringify(params));
  const steps=[];let lastPage=0;for(let lane=0;lane<10;lane++)for(let step=0;step<128;step++){const on=e.af_get(lane,0,4,step);if(on){steps.push([lane,step,...[0,1,2,3].map(k=>e.af_get(lane,0,5,step*4+k))]);if(step>=112)lastPage++;}}
  assert.ok(lastPage,`${factoryNames[i]} reaches page 8`);phrases.add(JSON.stringify(steps));
- const roundtrip=await fresh();load(roundtrip,save(e));
+ const exported=save(e),roundtrip=await fresh();load(roundtrip,exported);
+ assert.deepEqual(save(roundtrip),exported,`${factoryNames[i]} preserves the complete project`);
  assert.equal(e.af_set(0,0,6,0,1),1);e.af_patch_load(i);e.af_patch_confirm();assert.equal(e.af_get(0,0,6,0),1,'Loading preserves live playback');
 }
 assert.equal(sounds.size,48);assert.equal(phrases.size,48);
