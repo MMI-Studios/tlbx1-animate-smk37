@@ -3,15 +3,15 @@
 ## Reviewed package
 
 These files match the application pinned in [package-review.json](../tools/package-review.json)
-and its offline `build/smk/package-report.json`. They predate the storage read-error
-fix. Earlier entries below describe historical builds only.
+and its offline `build/smk/package-report.json`. They include the storage read-error
+fix. GitHub releases rename the portable update without changing its bytes.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `animate-candidate.bin` | 508976 | `a3795c304fc9e11dd4c7342eafc83d22641ee6d8a67309c581383b162ccbfbb2` |
-| `animate-update.bin` | 627712 | `adf5aede088892655f614a669179f4a9c7bd37ef0493f52c2e2300dac811339c` |
-| `Animate-SMK-37-Pro_982.fwsc` | 705252 | `fcf1f8a502bb6d3b5709990028b2d5ff9da19d5b1116835b38e953d8d52168ea` |
-| `Animate-SMK-37_982.fwsc` | 705252 | `9312448328f7036f043abe43a3b7216d90ad8f90ece1cd91dedc8e3d20d4a2b8` |
+| `animate-candidate.bin` | 508992 | `a830a44f88acbe781a656704becd707abe0f5cd3ff03c023822fea5b92f067c9` |
+| `animate-update.bin` | 627712 | `16a41cc03cd837d53786665ad50b9bbc183d65ba88a5a871dfbcf2603d8f86d3` |
+| `Animate-SMK-37-Pro_982.fwsc` | 705252 | `4185de8137b87efefbed42499333e6b9f269e8a407d38cc0dbf3d75b93c1a49b` |
+| `Animate-SMK-37_982.fwsc` | 705252 | `e9131364f0fce3d9cca89f168dd8acace5b437dfbddd156ab64396805935b02f` |
 
 ## Candidate 2026-12-10: four factory and four user banks
 
