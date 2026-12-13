@@ -274,7 +274,7 @@ Browser export is available after the pending operation completes.
 ## About page
 
 GLOBE, then **Left twice**: read-only About page. TLBX-1 Animate, version, build
-number (matches Home's BUILD tag), firmware ID SMK-37_982, MMI Studios /
+number, firmware ID SMK-37_982, MMI Studios /
 Richard Bakos, credits (based on Melodee by Leo Kuroshita; SMK port by
 ChanceTheMaker), license GPL-3.0, tlbx.mmistudios.io.
 
