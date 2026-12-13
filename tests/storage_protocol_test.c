@@ -8,7 +8,7 @@ static int af_flash_read(void*u,uint32_t a,void*p,unsigned n){(void)u;assert(a<=
 static int erase(void*u,uint32_t a){(void)u;assert(paused&&af_store_claiming&&af_storage_range(a,4096));erases++;memset(memory+a,255,4096);return 0;}
 static int program(void*u,uint32_t a,const void*p,unsigned n){(void)u;assert(paused&&af_store_claiming&&af_storage_range(a,n));programs++;memcpy(memory+a,p,n);return 0;}
 static uint32_t af_store_crc_step(uint32_t c,const uint8_t*p,unsigned n){while(n--){c^=*p++;for(unsigned k=0;k<8;k++)c=(c>>1)^((0u-(c&1))&0xedb88320u);}return c;}
-static unsigned af_patch_pending(void){return 0;}static void af_patch_slots(unsigned n){(void)n;}
+static unsigned af_patch_pending(void){return 0;}static void af_patch_slots_bank(unsigned bank,unsigned n){(void)bank;(void)n;}
 static void af_store_pause(void){paused=1;}static void af_store_resume(void){paused=0;}
 static uint32_t fm1_ticks(void){return 1234;}static void ota_frame_done(void){}
 static int ota_wire_send(const uint8_t*p,unsigned n){assert(n<=sizeof reply);memcpy(reply,p,n);return 0;}

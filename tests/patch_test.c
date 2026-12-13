@@ -21,14 +21,14 @@ int main(void){
  float base[4][20];memcpy(base,af_project_state()->base,sizeof base);uint32_t masks[4];for(unsigned s=0;s<4;s++)masks[s]=ab_slot_parameter_mask(s);
  assert(af_patch_save(3));assert(af_patch_confirm_kind()==AF_PATCH_SAVE);assert(!af_patch_pending());af_patch_cancel();assert(af_patch_dirty());
  assert(af_patch_save(3));assert(af_patch_confirm());unsigned id=af_patch_request_id(),size=af_patch_bytes();assert(size<1024&&af_patch_pending()==AF_PATCH_SAVE);memcpy(stored,af_patch_buffer(),size);assert(af_patch_validate(stored,size));assert(!af_patch_complete(id+1,1,size));assert(af_patch_complete(id,0,0));assert(af_patch_status()==AF_PATCH_ERROR&&af_patch_dirty());
- assert(af_patch_save(3));assert(af_patch_confirm());id=af_patch_request_id();assert(af_patch_complete(id,1,size));assert(!af_patch_dirty());assert(af_patch_current()==25&&af_patch_occupied());
+ assert(af_patch_save(3));assert(af_patch_confirm());id=af_patch_request_id();assert(af_patch_complete(id,1,size));assert(!af_patch_dirty());assert(af_patch_current()==AF_PATCH_FACTORY+3&&af_patch_occupied());
  assert(af_patch_save(3));assert(af_patch_confirm());id=af_patch_request_id();af_set(0,0,AC_D_PARAM,ANIMATE_PAN,.9f);assert(af_patch_complete(id,1,size));assert(af_patch_dirty());
  assert(af_set(0,0,AC_D_PLAYING,0,1));unsigned generation=af_project_state()->sequence.generation[0];
- assert(af_patch_load(25));assert(af_patch_confirm());id=af_patch_request_id();memcpy(af_patch_buffer(),stored,size);af_patch_buffer()[size-1]^=1;assert(af_patch_complete(id,1,size));assert(af_patch_status()==AF_PATCH_ERROR);assert(af_project_state()->base[0][ANIMATE_PAN]==.9f&&af_project_state()->sequence.playing);
- assert(af_patch_load(25));assert(af_patch_confirm());id=af_patch_request_id();memcpy(af_patch_buffer(),stored,size);assert(af_patch_complete(id,1,size));assert(!af_patch_dirty());assert(af_patch_current()==25);assert(!memcmp(base,af_project_state()->base,sizeof base));for(unsigned s=0;s<4;s++)assert(masks[s]==ab_slot_parameter_mask(s));
+ assert(af_patch_load(AF_PATCH_FACTORY+3));assert(af_patch_confirm());id=af_patch_request_id();memcpy(af_patch_buffer(),stored,size);af_patch_buffer()[size-1]^=1;assert(af_patch_complete(id,1,size));assert(af_patch_status()==AF_PATCH_ERROR);assert(af_project_state()->base[0][ANIMATE_PAN]==.9f&&af_project_state()->sequence.playing);
+ assert(af_patch_load(AF_PATCH_FACTORY+3));assert(af_patch_confirm());id=af_patch_request_id();memcpy(af_patch_buffer(),stored,size);assert(af_patch_complete(id,1,size));assert(!af_patch_dirty());assert(af_patch_current()==AF_PATCH_FACTORY+3);assert(!memcmp(base,af_project_state()->base,sizeof base));for(unsigned s=0;s<4;s++)assert(masks[s]==ab_slot_parameter_mask(s));
  assert(af_project_state()->sequence.playing&&af_project_state()->sequence.steps[0][127].note==71&&af_project_state()->sequence.generation[0]==generation);
  assert(af_get(0,0,AC_D_GLOBAL,17)==1&&af_get(0,0,AC_D_GLOBAL,8)==137);assert(af_get(0,0,AC_D_FX,2)==51);assert(af_get(0,0,AC_D_MOD,2)==7.32f&&af_get(0,0,AC_D_MOD,4)==1);assert(af_base_vector(1)==.79f);
- revision=af_patch_revision();af_patch_select(1);assert(af_patch_revision()==revision&&af_patch_current()==25);assert(af_patch_load(1));af_patch_cancel();assert(af_patch_current()==25);assert(af_patch_load(1));assert(af_patch_confirm());assert(af_patch_current()==1&&af_patch_dirty()&&!af_patch_pending());assert(af_get(0,0,AC_D_GLOBAL,8)==137);
+ revision=af_patch_revision();af_patch_select(1);assert(af_patch_revision()==revision&&af_patch_current()==AF_PATCH_FACTORY+3);assert(af_patch_load(1));af_patch_cancel();assert(af_patch_current()==AF_PATCH_FACTORY+3);assert(af_patch_load(1));assert(af_patch_confirm());assert(af_patch_current()==1&&af_patch_dirty()&&!af_patch_pending());assert(af_get(0,0,AC_D_GLOBAL,8)==137);
  assert(af_set(0,0,AC_D_GLOBAL,19,1));assert(af_patch_save(0));assert(af_patch_confirm());assert(af_patch_complete(af_patch_request_id(),1,af_patch_bytes()));assert(!af_patch_dirty());af_set(0,0,AC_D_MOD,0,.71f);assert(af_patch_dirty());
  {/* Factory sounds with sequences: wave registers, whole sequence replaced, clean, transport kept. */
   af_init();assert(af_set(0,0,AC_D_PLAYING,0,1));
@@ -41,10 +41,21 @@ int main(void){
    unsigned changed=0;for(unsigned r=0;r<4;r++)changed+=ab_wave_get(r)>=4;assert(changed>0);
    int32_t pcm[64];uint64_t energy=0;for(unsigned b=0;b<3000;b++){af_render_q15(pcm,32);for(unsigned i=0;i<64;i++)energy+=(int64_t)pcm[i]*pcm[i];}assert(energy>0);
   }
-  /* Loading an original sound restores the original waves; user slots start at 22. */
+  /* Loading an original sound restores the original waves; user slots start at64. */
   assert(af_patch_load(0)&&af_patch_confirm());for(unsigned r=0;r<4;r++)assert(ab_wave_get(r)==r);
-  assert(!strcmp(af_patch_factory_name(6),"WAVE STATION"));af_patch_select(AF_PATCH_FACTORY);assert(!strcmp(af_value(0,0,AC_D_STATUS,1),"USER 01"));
+  assert(!strcmp(af_patch_factory_name(6),"WAVE STATION"));af_patch_select(AF_PATCH_FACTORY);assert(!strcmp(af_value(0,0,AC_D_STATUS,1),"U1 PATCH 01"));
   assert(!af_patch_select(AF_PATCH_ENTRIES));
  }
- puts("PASS compact patch: all-slot sound/mod/FX/music, live transport, dirty revisions, confirmation, durable completion and corruption atomicity; sixteen factory sounds with sequences");return 0;
+ /* All bank mappings, clamped browsing and factory-save destination protection. */
+ af_init();button(AC_PATCH);pad(3);assert(af_control_get(0)==AC_VIEW_BANKS);
+ button(AC_LEFT);assert(af_control_get(0)==AC_VIEW_PATCHES&&af_patch_selection()==0);pad(3);button(AC_PARA);assert(af_control_get(0)==AC_VIEW_PATCHES&&af_patch_selection()==0);pad(3);
+ for(unsigned bank=0;bank<8;bank++){
+  if(bank)pad(3);pad(bank<4?bank:bank+4);assert(af_control_get(0)==AC_VIEW_PATCHES&&af_patch_selection()==bank*16);
+  af_encoder(0,-200);assert(af_patch_selection()==bank*16);af_encoder(0,200);assert(af_patch_selection()==bank*16+15);
+ }
+ af_patch_select(0);pad(2);assert(af_control_get(0)==AC_VIEW_BANKS);pad(0);assert(af_control_get(0)==AC_VIEW_BANKS);pad(11);assert(af_control_get(0)==AC_VIEW_PATCHES&&af_patch_selection()==112);af_encoder(0,15);pad(2);assert(af_patch_confirm_kind()==AF_PATCH_SAVE);pad(1);assert(!af_patch_confirm_kind());
+ for(unsigned bank=0;bank<4;bank++){af_patch_slots_bank(bank,1u<<(bank+1));for(unsigned slot=0;slot<16;slot++){assert(af_patch_select(AF_PATCH_FACTORY+bank*16+slot));assert(af_patch_occupied()==(slot==bank+1));}}
+ for(unsigned slot=0;slot<64;slot++){assert(af_patch_save(slot)&&af_patch_confirm());assert(af_patch_slot()==slot);assert(af_patch_complete(af_patch_request_id(),1,af_patch_bytes()));assert(af_patch_occupied());}
+ assert(!af_patch_save(64));
+ puts("PASS compact patch: preserved sounds,64 factory presets, eight-bank navigation,64 user slots, occupancy isolation, confirmation and live transport");return 0;
 }
