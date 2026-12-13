@@ -5,6 +5,17 @@ This consolidated history was established on 2026-12-09 from the implementation
 and project records. Entries remain unreleased rather than assigning unrecorded
 release dates. SMK-37_982 is the update identity, not a semantic release version.
 
+## [0.1.2] - 2026-12-13
+
+- Added GitHub Actions workflows for release branch builds and tagged firmware publication.
+- Added version validation against package.json and release references.
+- Configured automated JieLi toolchain installation and SHA-256 verification.
+- Added official M-VAVE V016 firmware retrieval and integrity verification.
+- Automated portable firmware packaging with versioned filenames and downloadable SHA-256 checksums.
+- Protected existing release assets from unintended replacement.
+- Updated reviewed application hashes and installation documentation to reflect the storage protection fix.
+- Documented repository configuration and release procedures.
+
 ## [0.1.1] - 2026-12-11
 
 - Expanded factory sounds to four banks of 16 patches and user storage to four banks of 16 slots.

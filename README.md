@@ -15,7 +15,7 @@ and its SHA-256 file to the GitHub Release. Different existing assets are
 never overwritten. The raw candidate and stock file are excluded.
 Review changed application and loader hashes in `tools/package-review.json` before tagging.
 
-![Static Badge](https://img.shields.io/badge/Version-0.1.1-orange)
+![Static Badge](https://img.shields.io/badge/Version-0.1.2-orange)
 
 See [CHANGELOG.md](CHANGELOG.md) for consolidated changes and current MIDI/updater limitations.
 
