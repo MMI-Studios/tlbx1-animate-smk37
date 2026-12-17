@@ -17,6 +17,9 @@ assert USB_DIAG in ('0', '1'), 'AF_USB_DIAG must be 0 or 1'
 USB_MANUFACTURER = 'MMI Studios'
 USB_PRODUCT = 'TLBX-1 Animate SMK37'  # Windows port names: '', ' In', ' Out', ' Update'
 assert USB_AUDIO in ('0', '1'), 'AF_USB_AUDIO must be 0 or 1'
+# Optional About-page build label for diagnostic builds (e.g. AF_BUILD_TAG=3F).
+BUILD_TAG = os.environ.get('AF_BUILD_TAG', '')
+assert re.fullmatch(r'[0-9A-Z]{0,4}', BUILD_TAG), 'AF_BUILD_TAG: up to 4 of 0-9 A-Z'
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
@@ -50,6 +53,7 @@ def main():
     build_loader(OUT, gen, 'SMK-37_982')
     flags = [*b.CFLAGS, '-fdata-sections', '-DMELODEE_DUAL_CORE='+DUAL_CORE, '-DMELODEE_CACHE_RAM=0',
              '-DSMK37_ENABLE_USB_AUDIO=1', '-DAF_USB_AUDIO='+USB_AUDIO, '-DAF_USB_DIAG='+USB_DIAG, '-DFELUCCA_UAC='+USB_TIMER, '-DFM1_IRQ_TARGET=1', '-DAF_HARDWARE=1',
+             *(['-DAC_BUILD_TAG="%s"' % BUILD_TAG] if BUILD_TAG else []),
              *['-I' + str(x) for x in [ROOT/'src', b.FW/'src', gen, DONOR/'build/gen', DONOR/'web/audio/include']]]
     # Scanner/USB handlers preempt audio. Optimize the board unit for throughput,
     # retaining the same arithmetic, scan cadence and hardware register accesses.

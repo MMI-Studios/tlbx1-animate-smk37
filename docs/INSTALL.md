@@ -3,15 +3,85 @@
 ## Reviewed package
 
 These files match the application pinned in [package-review.json](../tools/package-review.json)
-and its offline `build/smk/package-report.json`. They include the storage read-error
-fix. GitHub releases rename the portable update without changing its bytes.
+and its offline `build/smk/package-report.json`. GitHub releases rename the portable
+update without changing its bytes.
+
+BUILD 9 (2026-12-16): BUILD 8 plus USB-MIDI on bulk endpoint 4 (0x84 / 0x04) with USB
+audio on, the fix found with diagnostic BUILD 3H (see
+[USB_MIDI_OUT_INVESTIGATION.md](USB_MIDI_OUT_INVESTIGATION.md)); same `usb.c` change as
+SynDRM BUILD 8, which passed the owner's hardware check. bcdDevice 3.07. RAM updater
+unchanged (`7b52a370…`). The 3G/3H diagnostic build switches are removed. Reproducible;
+all checks pass. Not yet tested on hardware.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |
-| `animate-candidate.bin` | 508992 | `a830a44f88acbe781a656704becd707abe0f5cd3ff03c023822fea5b92f067c9` |
-| `animate-update.bin` | 627712 | `16a41cc03cd837d53786665ad50b9bbc183d65ba88a5a871dfbcf2603d8f86d3` |
-| `Animate-SMK-37-Pro_982.fwsc` | 705252 | `4185de8137b87efefbed42499333e6b9f269e8a407d38cc0dbf3d75b93c1a49b` |
-| `Animate-SMK-37_982.fwsc` | 705252 | `e9131364f0fce3d9cca89f168dd8acace5b437dfbddd156ab64396805935b02f` |
+| `animate-candidate.bin` | 508992 | `070937bd0f73f23eb5beedcdafd05bea3c2a9226af78d4e7c8c6fcb5a37dc9c8` |
+| `animate-update.bin` | 627712 | `a973d3a065195ece5a40b2ef5c5365dbf5da6d3ea282196b2134d78012c333ba` |
+| `Animate-SMK-37-Pro_982.fwsc` | 705252 | `3450b8109bf7d0e187111fd3a02237e6b4e74a2cdc01b55a13f98926f1ada1f6` |
+| `Animate-SMK-37_982.fwsc` | 705252 | `6a6ed8c397ee300381755b935686e9f01339febd9583fe16dde7f6fe7fbee9ef` |
+
+Previous reviewed package, BUILD 8 (storage read-error fix): candidate `a830a44f…`,
+update `16a41cc0…`; its files are kept in `build/smk-release-build8/`.
+
+## Diagnostic candidate 2026-12-16: "BUILD 3H", USB-MIDI on endpoint 4
+
+3F's settings plus `AF_USB_MIDI_EP4=1` (usb.c, application only): USB-MIDI streaming
+moves from bulk EP1 (0x81 / 0x01) to bulk EP4 (0x84 / 0x04), the layout M-VAVE's
+stock firmware uses, through EP4's own DMA registers. MIDI-only (USB audio off);
+bcdDevice 3.04 so Windows reads the new descriptors. The RAM updater embedded in
+the application keeps EP1 and is unchanged. About shows BUILD 3H. Built twice with
+identical output; the default build still reproduces the reviewed package above.
+Temporarily pinned as the packaged release; the reviewed BUILD 8 files are kept in
+`build/smk-release-build8/`. **Owner hardware test 2026-12-16: works.** The DAW
+receives the keyboard's MIDI, Connect and check gets the identity reply, and the USB TX
+page shows TXCSR 00 (packets collected; was 03 on every EP1 build).
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (502,208 bytes) | `2eaa82cea8e782c26bd65ef55206beec1ab52cf9455acca014933eeca13d82f7` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `7b25f048c8c0b91b4425237a18f57c930fe5144c925ce0264eef5f25236c10b2` |
+| `Animate-SMK-37-Pro_982.fwsc` | `4cbdd7fd19ad7fd0667b7c0206552076bb4c03ea272081f49c6158660b8fe3b4` |
+| `Animate-SMK-37_982.fwsc` | `8270509c043df52f355614b10c1825ca9389fda8bce6c0e056768bce6a913b31` |
+
+## Diagnostic candidate 2026-12-16: "BUILD 3G", EP1 IN setup change
+
+3F plus `AF_USB_EP1_FIX=1` (usb.c `ep1_config`, application only): EP1's DMA byte
+count is cleared before the FIFO flush and TXMAXP is 8 (64 bytes if the register
+counts 8-byte units) instead of 0xFF. Tests the babble error seen in the
+2026-12-16 USB capture ([USB_MIDI_OUT_INVESTIGATION.md](USB_MIDI_OUT_INVESTIGATION.md)).
+About shows BUILD 3G. Built twice with identical output; the RAM updater is
+unchanged, and the default build still reproduces the reviewed package above.
+Owner hardware test 2026-12-16: **fails** (no notes, TXCSR 03). The packaged release is back to the reviewed BUILD 8 above; 3G is kept in `build/smk-3g-run2/`.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (502,224 bytes) | `f33c9fd618700443a2725f6d69de1ede68c29f4cd04650df6f76b41adb48e953` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `966efe07f5d00f771325c98e12b930037dd9f71a0a6e17fe767ff92fe680a273` |
+| `Animate-SMK-37-Pro_982.fwsc` | `f51e6e4099d2826b7dfbefe4298ae76b846345e5dd68b8a7c9eae37826bddbcc` |
+| `Animate-SMK-37_982.fwsc` | `6cd4c7caaa12693c72b754e1cf0208a2f842142dd4f09a006c746c430a9e1dda` |
+
+## Diagnostic candidate 2026-12-16: "BUILD 3F" rebuilt from current source
+
+Temporary, for the USB MIDI out investigation
+([USB_MIDI_OUT_INVESTIGATION.md](USB_MIDI_OUT_INVESTIGATION.md)). Current Animate
+source (BUILD 8) with the 3F settings: USB polled from the main loop like the RAM
+updater (`AF_USB_TIMER=0`), USB TX counters (`AF_USB_DIAG=1`), second core off,
+USB audio off; About shows BUILD 3F (`AF_BUILD_TAG=3F`). Built twice with
+identical output. Not tested on hardware. While it is packaged, `tools/package-review.json`
+and `web/update-release.json` pin it; the reviewed BUILD 8 files are kept unchanged in
+`build/smk-release-build8/`. Owner hardware test 2026-12-16: **fails**. Restored
+afterwards: both JSON files pin the reviewed package again and its files are back in
+`build/smk/`; 3F is kept in `build/smk-3f/`.
+
+| File | SHA-256 |
+| --- | --- |
+| `animate-candidate.bin` (502,224 bytes) | `4a5f061d9e0dafb9e835d42b946fc953647867fa6e64c039296738f43451c46a` |
+| RAM updater (loader) | `7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804` |
+| `animate-update.bin` | `1554773fdadcacd99dfcca152889ec2a2d5154ec39da9ebcef0564e0009342cf` |
+| `Animate-SMK-37-Pro_982.fwsc` | `85d8a1fecf04eca4795ddbe6f1a55e42194bfbdc783bf3c65bb32067f0ba49a2` |
+| `Animate-SMK-37_982.fwsc` | `94b55e62f1f6e67aa02c9d52c30024dc53652da9975c753cb4b79e310bcadf14` |
 
 ## Candidate 2026-12-10: four factory and four user banks
 

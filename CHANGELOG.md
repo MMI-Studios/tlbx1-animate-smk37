@@ -5,6 +5,19 @@ This consolidated history was established on 2026-12-09 from the implementation
 and project records. Entries remain unreleased rather than assigning unrecorded
 release dates. SMK-37_982 is the update identity, not a semantic release version.
 
+## [0.1.3] - 2026-12-16
+
+### Fixes
+
+- Moved USB MIDI streaming from endpoint 1 to endpoint 4 to restore MIDI transmission and device identity responses.
+- Preserved USB audio functionality and the existing RAM-based firmware updater.
+- Added SynDRM recognition to MIDI discovery, device updater entry and firmware installation.
+- Updated browser asset versioning to prevent stale updater modules from loading.
+- Added configurable diagnostic build identifiers and updated the About screen to BUILD 9.
+- Updated reviewed firmware package metadata, checksums and installation documentation.
+- Documented the USB MIDI investigation, diagnostic builds and endpoint resolution.
+- Expanded loader regression coverage for cross-firmware device detection.
+
 ## [0.1.2] - 2026-12-13
 
 - Added GitHub Actions workflows for release branch builds and tagged firmware publication.

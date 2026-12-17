@@ -1,21 +1,12 @@
 # TLBX: Animate firmware
 
+![Static Badge](https://img.shields.io/badge/Version-0.1.3-orange)
+
 ## GitHub firmware releases
 
-Set the Actions variable `SMK37_V016_URL` to a direct public HTTPS download
-of the [official V016 input](assets/stock/README.md). Use a URL without
-credentials because pull requests can read it. The workflow verifies the stock
-hash and requires the JieLi 20260730.1 tools on GitHub-hosted Linux.
+Set the Actions variable `SMK37_V016_URL` to a direct public HTTPS download of the [official V016 input](assets/stock/README.md). Use a URL without credentials because pull requests can read it. The workflow verifies the stock hash and requires the JieLi 20260730.1 tools on GitHub-hosted Linux.
 
-Set `package.json` to X.Y.Z and target `release/X.Y.Z`. PRs build the proposed
-merge and retain the portable update and checksum as Actions artifacts.
-After merging, push tag `vX.Y.Z` at the release commit. Branch pushes with a
-matching tag and tag pushes publish `TLBX-Animate-SMK37-Firmware-X.Y.Z.bin`
-and its SHA-256 file to the GitHub Release. Different existing assets are
-never overwritten. The raw candidate and stock file are excluded.
-Review changed application and loader hashes in `tools/package-review.json` before tagging.
-
-![Static Badge](https://img.shields.io/badge/Version-0.1.2-orange)
+Set `package.json` to X.Y.Z and target `release/X.Y.Z`. PRs build the proposed merge and retain the portable update and checksum as Actions artifacts. After merging, push tag `vX.Y.Z` at the release commit. Branch pushes with a matching tag and tag pushes publish `TLBX-Animate-SMK37-Firmware-X.Y.Z.bin` and its SHA-256 file to the GitHub Release. Different existing assets are never overwritten. The raw candidate and stock file are excluded. Review changed application and loader hashes in `tools/package-review.json` before tagging.
 
 See [CHANGELOG.md](CHANGELOG.md) for consolidated changes and current MIDI/updater limitations.
 
