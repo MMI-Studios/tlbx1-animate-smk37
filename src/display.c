@@ -43,7 +43,7 @@ const uint8_t *ac_display_font(void){return &display_font[0][0];}
 enum {AC_BG=0x0841,AC_INK=0xF79F,AC_PURPLE=0xC1DF,AC_DEEP=0x486F,AC_ORANGE=0xE364,AC_MUTED=0xACD8,AC_DIM=0x5AAD,AC_SLATE=0x2946,AC_BEAT=0x3A0B};
 /* Short build label on Home (bump per installed test build). */
 #ifndef AC_BUILD_TAG
-#define AC_BUILD_TAG "8"
+#define AC_BUILD_TAG "9"
 #endif
 #ifndef AC_VERSION
 #define AC_VERSION "0.1"

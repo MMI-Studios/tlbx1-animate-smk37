@@ -38,7 +38,7 @@ import {startDeviceUpdater} from '../web/loader-entry.js';
  const ldOld=mk('Melodee Update');assert.equal((await go(acc([ssl],[ldOld]))).id.model,'ota-SMK-37');assert.equal(ssl.sent.length,0);
  class Mute{async waitForAny(){return null;}}
  await assert.rejects(startDeviceUpdater(acc([ld]),Mute,()=>{},{confirmed:true}),/did not reply/);assert.equal(ld.sent.length,0);
- for(const name of ['TLBX-1 Void-Seed SMK37','TLBX-1 FMMI SMK37 In','TLBX-1 MonoMI SMK37']){const o=mk(name);assert.equal((await go(acc([ssl,o]))).id.model,'ota-SMK-37');assert.equal(o.sent.length,1);}
+ for(const name of ['TLBX-1 Void-Seed SMK37','TLBX-1 FMMI SMK37 In','TLBX-1 MonoMI SMK37','TLBX-1 SynDRM SMK37']){const o=mk(name);assert.equal((await go(acc([ssl,o]))).id.model,'ota-SMK-37');assert.equal(o.sent.length,1);}
  waits=[];const ldv=mk('TLBX-1 FMMI SMK37 Update');assert.equal((await go(acc([ldv],[ldv]))).id.model,'ota-SMK-37');assert.equal(ldv.sent.length,0);assert.deepEqual(waits,[10000]);
  console.log('PASS default updater route: auto output, manual choice, ambiguity, absence, already-running updater, all four TLBX-1 names');
 }

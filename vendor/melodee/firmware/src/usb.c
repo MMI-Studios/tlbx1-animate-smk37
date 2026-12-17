@@ -19,6 +19,24 @@
  * menu's USB AUDIO); usb_replug makes the host see the change. The update
  * loader leaves both off: MIDI only. */
 #include "../hal/fm1_usb.h"   /* registers; relative, so the loader and the host tests find it too */
+
+/* MEP: the USB-MIDI streaming endpoint pair. TLBX (2026-12-16): the application uses
+ * bulk EP4 (0x84 / 0x04) like M-VAVE's stock SMK-37 firmware. On EP1 the host's first
+ * IN read ended in babble and the endpoint stayed halted, so nothing reached the PC
+ * (animate-firmware/docs/USB_MIDI_OUT_INVESTIGATION.md). EP4 has its own DMA registers;
+ * USB audio uses EP2 / EP3. The RAM updater keeps EP1 (it works there and is the
+ * recovery path). USB_MIDI_EP1=1 restores EP1 in the application for diagnosis. */
+#if defined(MELODEE_LOADER) || (defined(USB_MIDI_EP1) && USB_MIDI_EP1) || (defined(MELODEE_CDC) && MELODEE_CDC)
+#define MEP 1u
+#define MEP_TXBUF(p) fm1_usb_ep_txbuf(1, (p))
+#define MEP_RXBUF(p) fm1_usb_ep_rxbuf(1, (p))
+#define MEP_SEND(p, n) fm1_usb_ep_send(1, (p), (n))
+#else
+#define MEP 4u
+#define MEP_TXBUF(p) fm1_usb_ep4_txbuf(p)
+#define MEP_RXBUF(p) (FM1_USB_EP4_RADR = (uint32_t)(uintptr_t)(p))
+#define MEP_SEND(p, n) fm1_usb_ep4_send((p), (n))
+#endif
 #ifndef MELODEE_CDC
 #define MELODEE_CDC 0
 #endif
@@ -141,8 +159,8 @@ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
 #if MELODEE_USB_AUDIO
 #include "usb_audio_stream.c"
 #define CFG_LEN 411
-static const uint8_t DEV_DESC[18] = {18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, 64, 0x09, 0x12, 0x01, 0x00, 0x06, 0x03,
-                                     1, 2, 0, 1};        /* misc/IAD, bcdDevice 3.06: native 44.1 kHz only */
+static const uint8_t DEV_DESC[18] = {18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, 64, 0x09, 0x12, 0x01, 0x00, MEP == 4u ? 0x07 : 0x06, 0x03,
+                                     1, 2, 0, 1};        /* misc/IAD, bcdDevice 3.06 (3.07: MIDI on EP4): native 44.1 kHz only */
 static const uint8_t CFG_DESC[] = {
     9, 2, 0x9B, 0x01, 6, 1, 0, 0x80, 50,                /* 411 bytes, six interfaces */
     8, 0x0B, 0, 2, 1, 1, 0, 0,                          /* IAD: MIDI (IF 0-1) */
@@ -159,7 +177,7 @@ static const uint8_t CFG_DESC[] = {
 #define MELODEE_USB_PID 0x0001   /* the update loader is 0x0002 */
 #endif
 static const uint8_t DEV_DESC[18] = {18, 1, 0x10, 0x01, 0, 0, 0, 64, 0x09, 0x12, MELODEE_USB_PID & 0xFF,
-                                     MELODEE_USB_PID >> 8, 0x00, 0x03,
+                                     MELODEE_USB_PID >> 8, MEP == 4u ? 0x04 : 0x00, 0x03,   /* 3.04: MIDI on EP4 */
                                      1, 2, 0, 1};
 static const uint8_t CFG_DESC[] = {
     9, 2, 101, 0, 2, 1, 0, 0x80, 50,
@@ -172,9 +190,9 @@ static const uint8_t CFG_DESC[] = {
     6, 0x24, 2, 2, 2, 0,
     9, 0x24, 3, 1, 3, 1, 2, 1, 0,
     9, 0x24, 3, 2, 4, 1, 1, 1, 0,
-    9, 5, 0x01, 2, 64, 0, 0, 0, 0,
+    9, 5, MEP, 2, 64, 0, 0, 0, 0,
     5, 0x25, 1, 1, 1,
-    9, 5, 0x81, 2, 64, 0, 0, 0, 0,
+    9, 5, 0x80u | MEP, 2, 64, 0, 0, 0, 0,
     5, 0x25, 1, 1, 3,
 #if MELODEE_CDC
     8, 0x0B, 2, 2, 2, 2, 1, 0,                          /* IAD: CDC ACM (IF 2-3) */
@@ -309,17 +327,17 @@ static uint32_t sie_rd(uint32_t r)
 
 static void ep1_config(void)
 {
-    fm1_usb_ep_txbuf(1, ep1tx);
-    fm1_usb_ep_rxbuf(1, ep1rx);
-    sie_wr(S_INDEX, 1);
+    MEP_TXBUF(ep1tx);
+    MEP_RXBUF(ep1rx);
+    sie_wr(S_INDEX, MEP);
     sie_wr(S_TXMAXP, 0xFF);
     sie_wr(S_TXCSR1, 0x48);
     sie_wr(S_TXCSR2, 0);
     sie_wr(S_RXMAXP, 0xFF);
     sie_wr(S_RXCSR1, 0x90);
     sie_wr(S_RXCSR2, 0);
-    sie_wr(S_INTRRX1E, 0x02);
-    fm1_usb_ep_enable(1u << 1);
+    sie_wr(S_INTRRX1E, 1u << MEP);
+    fm1_usb_ep_enable(1u << MEP);
 #if MELODEE_CDC
     fm1_usb_ep_txbuf(2, ep2tx);
     sie_wr(S_INDEX, 2);
@@ -516,13 +534,13 @@ static void ep0_service(void)
 #if MELODEE_CDC
         uint32_t ep = s[4] & 0x0Fu, last = 3u;
 #else
-        uint32_t ep = s[4] & 0x0Fu, last = 1u;
+        uint32_t ep = s[4] & 0x0Fu, last = MEP;
 #endif
 #if MELODEE_USB_AUDIO
         if (wvalue == 0 && (s[4] == 0x02u || s[4] == 0x82u || s[4] == 0x83u))
             goto ack;                                   /* isochronous: no halt, no toggle */
 #endif
-        if (wvalue != 0 || ep > last)
+        if (wvalue != 0 || ep > last || (MEP == 4u && ep && ep != MEP))
             goto stall;                                 /* not an endpoint we have */
         if (ep) {                                       /* (EP0 has no halt to clear) */
             sie_wr(S_INDEX, ep);
@@ -678,7 +696,7 @@ static int ep1_take(const uint8_t *b, uint32_t n)
 static void ep1_rx(void)                                /* leaves the packet (NAK) while the ring is too full */
 {
     uint32_t csr, n;
-    sie_wr(S_INDEX, 1);
+    sie_wr(S_INDEX, MEP);
     csr = sie_rd(S_RXCSR1) | (sie_rd(S_RXCSR2) << 8);
     if (!(csr & 1u)) {
         usb.rx_pend = 0;
@@ -760,7 +778,7 @@ static void ep1_tx(void)
     if (mo_w == mo_r)
         return;
 #endif
-    sie_wr(S_INDEX, 1);
+    sie_wr(S_INDEX, MEP);
     csr = sie_rd(S_TXCSR1);
 #ifdef USB_DIAG
     ud_txcsr = csr;
@@ -768,7 +786,7 @@ static void ep1_tx(void)
         ud_tx_blocked++;
         if (++ud_pending_polls >= 200u && ud_last_n) { /* ~100 ms at 2 kHz: flush and re-arm the same packet */
             sie_wr(S_TXCSR1, (csr | 0x08u) & ~0x01u);
-            fm1_usb_ep_send(1, ep1tx, ud_last_n);
+            MEP_SEND(ep1tx, ud_last_n);
             sie_wr(S_TXCSR1, sie_rd(S_TXCSR1) | 0x01u);
             ud_resends++;
             ud_pending_polls = 0;
@@ -812,7 +830,7 @@ static void ep1_tx(void)
     for (uint32_t k = 0; k < 9u; k++) ud_bytes[k] = ep1tx[k];
     ud_last_n = n;
 #endif
-    fm1_usb_ep_send(1, ep1tx, n);
+    MEP_SEND(ep1tx, n);
     sie_wr(S_TXCSR1, sie_rd(S_TXCSR1) | 0x01u);
     usb.tx_pkts++;
 }
@@ -936,12 +954,12 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
         sie_wr(S_INTRRX1E, 0);
     }
 #ifdef USB_DIAG
-    if (it & 0x02u)
+    if (it & (1u << MEP))
         ud_tx_done++;                                   /* EP1 IN packet collected by the host */
 #endif
     if (it & 0x01u)
         ep0_service();
-    if (ir & 0x02u)
+    if (ir & (1u << MEP))
         usb.rx_pend = 1;
     if (usb.rx_pend)                                    /* not every poll: 3 SIE round trips each */
         ep1_rx();

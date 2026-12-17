@@ -5,7 +5,7 @@ export async function enterSelectedLoader(access,outputId,Updater,log,{confirmed
  if(!access.sysexEnabled)throw Error('SysEx permission is required.');
  const port=access.outputs.get(outputId);
  if(!port||port.state==='disconnected')throw Error('Selected MIDI output is no longer connected. Refresh MIDI ports.');
- if(!/^(?:\d+- )?(TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI) SMK37(?: In)?|Melodee(?: In)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i.test(port.name||''))
+ if(!/^(?:\d+- )?(TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI|SynDRM) SMK37(?: In)?|Melodee(?: In)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i.test(port.name||''))
   throw Error('Select the TLBX-1 … SMK37 (or older Melodee) or SMK-37 output belonging to your custom SMK.');
  await port.open();
  try{port.send([0xf0,0x22,0x24,0x35,0x7f,0xf7]);}
@@ -20,8 +20,8 @@ export async function enterSelectedLoader(access,outputId,Updater,log,{confirmed
 
 // Default update route (owner decision 2026-12-07): enter the RAM updater first, because the
 // running firmware's identity reply is not collected by some Windows hosts after a cold power-on.
-const APP_OUTPUT=/^(?:\d+- )?(TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI) SMK37(?: In)?|Melodee(?: In)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i;
-const LOADER_PORT=/^(?:\d+- )?(TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI) SMK37 Update|Melodee Update)$/i;
+const APP_OUTPUT=/^(?:\d+- )?(TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI|SynDRM) SMK37(?: In)?|Melodee(?: In)?|SMK-37(?: Pro| Elite)?(?: Midi)?)$/i;
+const LOADER_PORT=/^(?:\d+- )?(TLBX-1 (?:Animate|Void-Seed|FMMI|MonoMI|SynDRM) SMK37 Update|Melodee Update)$/i;
 const isLoader=id=>id.model==='ota-SMK-37'&&Number.isInteger(id.version)&&id.version>=922;
 export function smkOutputs(access){return [...access.outputs.values()].filter(p=>p.state!=='disconnected'&&APP_OUTPUT.test(p.name||''));}
 export async function startDeviceUpdater(access,Updater,log,{confirmed=false,outputId=''}={}){
