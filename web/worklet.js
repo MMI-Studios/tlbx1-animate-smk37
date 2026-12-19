@@ -25,7 +25,7 @@ class AnimateProcessor extends AudioWorkletProcessor{
  const globals=Array.from({length:42},(_,i)=>get(12,i));const parameters=Array.from({length:20},(_,i)=>get(0,i));
  const patch={dirty:!!e.af_patch_dirty(),selection:e.af_patch_selection(),confirm:e.af_patch_confirm_kind(),status:e.af_patch_status(),notice:e.af_patch_notice(),slot:e.af_patch_slot(),occupied:!!e.af_patch_occupied(),pending:e.af_patch_pending()};
  if(patch.pending&&this.patchRequest!==e.af_patch_request_id()){this.patchRequest=e.af_patch_request_id();const bytes=patch.pending===2?new Uint8Array(e.memory.buffer,e.af_patch_buffer(),e.af_patch_bytes()).slice().buffer:null;this.port.postMessage({type:'patch-storage',id:this.patchRequest,operation:patch.pending,slot:e.af_patch_slot(),bytes});}
- let knobLabels=Array(8).fill('Inactive');if(view===11)knobLabels[0]='Browse patches';else if(view===1)knobLabels=knobLabels.map((_,i)=>label(0,paramBank*8+i));
+ let knobLabels=Array(8).fill('Inactive');if(view>=14&&view<=16)knobLabels=knobLabels.map((_,i)=>label(16,(view-14)*8+i)||"Inactive");else if(view===11)knobLabels[0]='Browse patches';else if(view===1)knobLabels=knobLabels.map((_,i)=>label(0,paramBank*8+i));
  else if(view===2)knobLabels=knobLabels.map((_,i)=>'ABCD'[i>>1]+(i%2?' PAN':' VOL'));
  else if(view===4)knobLabels=knobLabels.map((_,i)=>label(9,randomBank*8+i));else if(view===5)knobLabels=knobLabels.map((_,i)=>label(10,routeBank?8+i:i));
  else if(view===7)knobLabels=knobLabels.map((_,i)=>label(12,globalPage*8+i));else if(view===8)knobLabels=knobLabels.map((_,i)=>label(13,modBank*8+i));else if(view===9)knobLabels=knobLabels.map((_,i)=>label(14,i));

@@ -19,7 +19,7 @@ const [app,stock,loader]=await Promise.all([
  fs.readFile(path.join(build,'animate-candidate.bin')),
  fs.readFile(path.join(root,STOCK_FILE)),
  fs.readFile(path.join(build,'smk37-loader.bin'))]);
-assert.equal(manifest.product,'SMK-37_982');assert.equal(manifest.version,'Animate 0.1');
+assert.equal(manifest.product,'SMK-37_982');assert.equal(manifest.version,'Animate '+(await readJSON(path.join(root,'package.json'))).version);
 assert.equal(manifest.installable,false);assert.equal(manifest.hardware_tested,false);
 assert.equal(review.product,manifest.product);assert.equal(review.version,manifest.version);
 assert.equal(review.sha256,manifest.sha256);assert.equal(review.bytes,manifest.bytes);

@@ -32,6 +32,14 @@ int main(void){
  assert(!memcmp(bins,tlbx_visual_bins(),sizeof bins));
  af_visual_prepare(2);
  assert(!memcmp(points,tlbx_visual_data(),sizeof points));
+ for(unsigned i=0;i<256;i++)tlbx_visual_feed(.125f,-.0625f);
+ tlbx_visual_prepare(2);
+ assert(tlbx_visual_data()[0]==27851&&tlbx_visual_data()[1]==-13925);
+ tlbx_visual_prepare(0);
+ assert(tlbx_visual_data()[0]==4095&&tlbx_visual_data()[1]==-2047);
+ for(unsigned i=0;i<256;i++)tlbx_visual_feed(0,1.f/1024);
+ tlbx_visual_prepare(2);
+ assert(!tlbx_visual_data()[0]&&tlbx_visual_data()[1]==511);
  af_visual_reset();af_visual_prepare(1);
  for(unsigned i=0;i<256;i++)assert(tlbx_visual_data()[i]==0);
  for(unsigned i=0;i<32;i++)assert(tlbx_visual_bins()[i]==0);

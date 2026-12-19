@@ -759,6 +759,7 @@ static __attribute__((noinline)) void mix_spread(track_t *t, int32_t *b, uint32_
 
 /* one synth part into the dry mix and the sends; a part with no voice sounding costs
  * its control clocks only after DIST and stutter tails have run out. */
+void (*ab_insert)(int32_t*,int32_t*,int32_t*,unsigned);
 static void mix_part(track_t *t, uint32_t n)
 {
     int32_t *b = part_buf;
@@ -766,10 +767,14 @@ static void mix_part(track_t *t, uint32_t n)
     int active = 1;
     mod_begin(t);
     spread_on = t->p[P_SPRD] > 0 && (trk_vmode(t) == V_POLY || trk_vmode(t) == V_UNISON);                                       /* the matrix's per-block values into t->p (mod.c) */
-    if (track_render_audio(t, b, n, (t->tail && t->p[P_DIST]) || slicer_busy(t)))
+    if (track_render_audio(t, b, n, ab_insert || (t->tail && t->p[P_DIST]) || slicer_busy(t)))
         t->tail = 16;                                   /* blocks of DIST state to run out after the last voice */
     else if ((!t->tail || !t->p[P_DIST] || !--t->tail) && !slicer_busy(t)) {
         active = 0;
+    }
+    if (ab_insert) {
+        ab_insert(b,bridge_pan_l,bridge_pan_r,n);
+        active=1;
     }
     if (!active) slicer_track(t, 0, n);                 /* the silent SLICER's clock runs on */
     else if (spread_on) mix_spread(t, b, n);

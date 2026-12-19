@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the Animate 982 board services or complete application. Never flash."""
 import argparse, hashlib, importlib.util, json, os, pathlib, re, subprocess, sys
+from firmware_version import LABEL, VERSION_FLAG
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OLD = ROOT / 'vendor'
 DONOR = OLD / 'melodee'
@@ -40,7 +41,7 @@ def main():
     b.tc = lambda tool, *a: original_tc(tool, *[str(x) if isinstance(x, pathlib.Path) else x for x in a])
     gen = OUT / 'gen'
     gen.mkdir(exist_ok=True)
-    (gen / 'smk37_unit.h').write_text('#define SMK37_PUBLIC_BUILD 1\n#define SMK37_UNIT_TRIM_CRC 0u\n#define SMK37_UNIT_HEAD_CRC 0x3a04ad23u\n#define SMK37_UNIT_SAMPLE_CRCS {0,0,0}\n#define SMK37_UPDATE_PRODUCT "SMK-37_982"\n#define SMK37_UPDATE_VERSION "Animate 0.1"\n#define SMK37_RELEASE_VERSION "Animate 0.1"\n#define USB_STRINGS_OVERRIDE "smk37_usb_strings.h"\n')
+    (gen / 'smk37_unit.h').write_text('#define SMK37_PUBLIC_BUILD 1\n#define SMK37_UNIT_TRIM_CRC 0u\n#define SMK37_UNIT_HEAD_CRC 0x3a04ad23u\n#define SMK37_UNIT_SAMPLE_CRCS {0,0,0}\n#define SMK37_UPDATE_PRODUCT "SMK-37_982"\n#define SMK37_UPDATE_VERSION "' + LABEL + '"\n#define SMK37_RELEASE_VERSION "' + LABEL + '"\n#define USB_STRINGS_OVERRIDE "smk37_usb_strings.h"\n')
     # USB names Windows shows for the instrument, its RAM updater and its audio
     # functions. Shared by the application (hardware_entry.c) and the loader.
     def usb_string(name, text):
@@ -51,7 +52,7 @@ def main():
         + '#ifdef MELODEE_LOADER\n' + usb_string('STR2', USB_PRODUCT + ' Update') + '#else\n' + usb_string('STR2', USB_PRODUCT) + '#endif\n'
         + '#if MELODEE_USB_AUDIO\n' + usb_string('STR3', USB_PRODUCT + ' Out') + usb_string('STR4', USB_PRODUCT + ' In') + '#endif\n')
     build_loader(OUT, gen, 'SMK-37_982')
-    flags = [*b.CFLAGS, '-fdata-sections', '-DMELODEE_DUAL_CORE='+DUAL_CORE, '-DMELODEE_CACHE_RAM=0',
+    flags = [VERSION_FLAG, *b.CFLAGS, '-fdata-sections', '-DMELODEE_DUAL_CORE='+DUAL_CORE, '-DMELODEE_CACHE_RAM=0',
              '-DSMK37_ENABLE_USB_AUDIO=1', '-DAF_USB_AUDIO='+USB_AUDIO, '-DAF_USB_DIAG='+USB_DIAG, '-DFELUCCA_UAC='+USB_TIMER, '-DFM1_IRQ_TARGET=1', '-DAF_HARDWARE=1',
              *(['-DAC_BUILD_TAG="%s"' % BUILD_TAG] if BUILD_TAG else []),
              *['-I' + str(x) for x in [ROOT/'src', b.FW/'src', gen, DONOR/'build/gen', DONOR/'web/audio/include']]]
@@ -113,18 +114,24 @@ def main():
     # Every per-block audio routine and interrupt body must be SRAM-resident.
     hot_names = ['ak_render', 'ak_prepare', 'ak_run', 'ak_slot_run', 'ak_filter', 'ak_worker', 'ak_finish', 'smk37_audio_irq', 'smk37_scanner_irq', 'smk37_usb_body',
                  'af_render_q15', 'ab_render', 'track_render_audio', 'perf_block', 'dly_bus', 'rev_hall',
-                 'mix_spread', 'master_out', 'mod_begin', 'as_advance']
+                 'af_lane_parameters', 'ap_lock_get', 'mix_spread', 'master_out', 'mod_begin', 'as_advance']
     if USB_TIMER == '0':
         hot_names.remove('smk37_usb_body')   # diagnostic: USB polled from the main loop, no timer body
     for hot in hot_names:
         address = sym(hot)
         if not sym('_dsp_start') <= address < sym('_dsp_end'):
             raise RuntimeError('Audio renderer not resident in DSP SRAM: '+hot)
+    if not sym('_dt_start') <= sym('_devices_start') < sym('_devices_end') <= sym('_dt_end'):
+        raise RuntimeError('Device code outside boot copy')
+    for hot in ['insert_audio', 'gr_process', 'gr_spawn', 'g8_process']:
+        if not sym('_devices_start') <= sym(hot) < sym('_devices_end'):
+            raise RuntimeError('Device code outside SRAM: '+hot)
     from smk_multicore_audit import audit_multicore
     multicore = audit_multicore(symbols, b.tc('common/bin/objdump', '-d', '-j', '.dsp_text', elf), DUAL_CORE == '1')
     disassembly = b.tc('common/bin/objdump', '-d', '-j', '.ram_text', elf)
     audit = audit_ram(symbols, disassembly)
     audit['write_ranges'] = [['0x9d000','0xbd000'],['0xfe000','0xff000']]
+    audit['confirmed_switch_erase_only'] = [['0xc2000','0xfe000']]
     (OUT/'storage-audit.json').write_text(json.dumps(audit,indent=2))
     (OUT/'ram-disassembly.txt').write_text(disassembly)
     exe=OUT/'animate-storage-test'
@@ -153,7 +160,7 @@ def main():
     if len(image)>0x8dfbc or sym('_start')!=b.APP_XIP:
         raise RuntimeError('Application outside board flash bounds')
     (OUT/'animate-candidate.bin').write_bytes(image)
-    report = dict(product='SMK-37_982', version='Animate 0.1', bytes=len(image), sha256=hashlib.sha256(image).hexdigest(),
+    report = dict(product='SMK-37_982', version=LABEL, bytes=len(image), sha256=hashlib.sha256(image).hexdigest(),
                   bss_end=hex(sym('_bss_end')), pool_end=hex(sym('_pool_end')),
                   resource_bytes=sym('_resource_end')-sym('_resource_start'),
                   dual_core=DUAL_CORE == '1', multicore_audit=multicore,

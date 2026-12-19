@@ -1,11 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Adapted from Melodee storage.c / melodee_smk_store.c root-last commits.
  * Copyright (C) 2026 Leo Kuroshita, Hugelton Instruments (original store).
- * Dedicated Animate namespace and fixed A/B sector pairs; sector tails erased. */
+ * Shared SMK patch bank with instrument-specific ownership. */
 #include "storage.h"
 #include <string.h>
 #define AF_ROOT 0x31504641u
-#define AF_OWNER 0x314f4641u
 #define AF_LAYOUT 0x20261105u
 typedef struct {uint32_t magic,slot,seq,bytes,crc,unit,reserved,hcrc;} af_store_header;
 _Static_assert(sizeof(af_store_header)==32,"flash header size");
@@ -84,8 +83,8 @@ int af_storage_patch_load(af_storage*s,unsigned slot,void*data,unsigned capacity
  unsigned i=slot/AF_STORE_SLOTS;if(!sizes[i])return AF_STORE_EMPTY;if(sizes[i]>capacity)return AF_STORE_INVALID;
  memcpy(data,af_group_old+offsets[i],sizes[i]);return(int)sizes[i];
 }
-int af_storage_patch_save(af_storage*s,unsigned slot,const void*data,unsigned bytes){
- if(slot>=64||!data||!bytes||bytes>AF_STORE_PATCH_MAX)return AF_STORE_INVALID;
+static int af_patch_replace(af_storage*s,unsigned slot,const void*data,unsigned bytes){
+ if(slot>=64||!data||bytes>AF_STORE_PATCH_MAX)return AF_STORE_INVALID;
  unsigned sizes[AF_GROUP_MEMBERS]={0},offsets[AF_GROUP_MEMBERS]={0};
  int n=af_storage_load(s,slot%AF_STORE_SLOTS,af_group_old,sizeof af_group_old);
  if(n<0&&n!=AF_STORE_EMPTY)return n;if(n>0&&group_decode((unsigned)n,sizes,offsets))return AF_STORE_INVALID;
@@ -98,11 +97,107 @@ int af_storage_patch_save(af_storage*s,unsigned slot,const void*data,unsigned by
   if(size)memcpy(af_group_new+at,i==member?data:af_group_old+offsets[i],size);at+=size;}
  return af_storage_save(s,slot%AF_STORE_SLOTS,af_group_new,total);
 }
+int af_storage_patch_save(af_storage*s,unsigned slot,const void*data,unsigned bytes){
+ if(!bytes)return AF_STORE_INVALID;
+ return af_patch_replace(s,slot,data,bytes);
+}
+/* Use the existing group workspace so browsing needs no extra patch buffer. */
+int af_library_read(af_storage*s,unsigned slot,unsigned off,uint8_t*out,uint32_t*meta){
+ int len=af_storage_patch_load(s,slot,af_group_new,sizeof af_group_new);
+ if(len==AF_STORE_EMPTY)len=0;
+ if(len<0||off>(unsigned)len)return AF_STORE_INVALID;
+ meta[0]=(unsigned)len;meta[1]=crc(af_group_new,(unsigned)len);
+ unsigned n=(unsigned)len-off;if(n>128)n=128;
+ memcpy(out,af_group_new+off,n);return (int)n;
+}
+static uint32_t af_library_word(const uint8_t*p){
+ uint32_t value;memcpy(&value,p,4);return value;
+}
+int af_library_write(af_storage*s,unsigned slot,const uint8_t*p,unsigned n){
+ if(!p||n>AF_STORE_PATCH_MAX)return AF_STORE_INVALID;
+ if(n){
+  if(n<16||af_library_word(p)!=0x50544e41u||af_library_word(p+8)!=n)return AF_STORE_INVALID;
+  static const unsigned sizes[]={0,608,624,628,740,744,828};
+  unsigned version=af_library_word(p+4);
+  if(!version||version>=sizeof sizes/sizeof sizes[0]||sizes[version]!=n)return AF_STORE_INVALID;
+  uint32_t h=2166136261u;
+  for(unsigned i=0;i<n;i++)h=(h^(i>=12&&i<16?0:p[i]))*16777619u;
+  if(h!=af_library_word(p+12))return AF_STORE_INVALID;
+ }
+ return af_patch_replace(s,slot,p,n);
+}
 unsigned af_storage_patch_slots(af_storage*s,unsigned bank){
  if(bank>=4||!s->mounted)return 0;unsigned mask=0;
  for(unsigned p=0;p<16;p++){unsigned slot=bank*16+p,sizes[AF_GROUP_MEMBERS],offsets[AF_GROUP_MEMBERS];
   int n=af_storage_load(s,slot%AF_STORE_SLOTS,af_group_old,sizeof af_group_old);
   if(n>0&&!group_decode((unsigned)n,sizes,offsets)&&sizes[slot/AF_STORE_SLOTS])mask|=1u<<p;}
  return mask;
+}
+
+int af_storage_restore_sector(af_storage*s,unsigned index,uint8_t*sector,uint32_t unit){
+ if(!s->read||!s->erase||!s->program||!sector||index>AF_STORE_SLOTS*2u)return AF_STORE_INVALID;
+ unsigned blank=1;for(unsigned i=0;i<4096;i++)if(sector[i]!=255){blank=0;break;}
+ af_store_header h;memcpy(&h,sector,sizeof h);
+ if(index==AF_STORE_SLOTS*2u){
+  if(h.magic!=AF_OWNER||h.slot!=AF_LAYOUT||h.bytes!=AF_STORE_SLOTS||h.hcrc!=crc(&h,28))return AF_STORE_INVALID;
+ }else if(!blank){
+  if(h.magic!=AF_ROOT||h.slot!=index/2u||!h.bytes||h.bytes>AF_STORE_MAX||h.hcrc!=crc(&h,28)||crc(sector+256,h.bytes)!=h.crc)return AF_STORE_INVALID;
+ }
+ if(!blank){h.unit=unit;h.hcrc=crc(&h,28);memcpy(sector,&h,sizeof h);}
+ s->mounted=0;
+ uint32_t a=index==AF_STORE_SLOTS*2u?AF_STORE_MARKER:AF_STORE_FIRST+index*4096u;uint8_t check[256];
+ if(s->erase(s->user,a))return AF_STORE_IO;
+ for(unsigned off=0;off<4096;off+=256){unsigned used=0;for(unsigned i=0;i<256;i++)if(sector[off+i]!=255){used=1;break;}
+  if(used&&s->program(s->user,a+off,sector+off,256))return AF_STORE_IO;
+  if(s->read(s->user,a+off,check,256)||memcmp(check,sector+off,256))return AF_STORE_IO;}
+ return AF_STORE_OK;}
+
+/* Only the explicit updater handoff can retire legacy banks. Keep the
+ * calibration gap and final flash sector outside this allowlist. */
+static int af_clear_sector(af_storage *s,uint32_t a){
+ uint8_t block[256];
+ int blank=1;
+ for(unsigned pass=0;pass<2;pass++){
+  for(unsigned off=0;off<4096;off+=sizeof block){
+   if(s->read(s->user,a+off,block,sizeof block))return AF_STORE_IO;
+   for(unsigned i=0;i<sizeof block;i++)if(block[i]!=255)blank=0;
+  }
+  if(blank)return AF_STORE_OK;
+  if(pass||s->erase(s->user,a))return AF_STORE_IO;
+  blank=1;
+ }
+ return AF_STORE_IO;
+}
+int af_storage_switch(af_storage *s,uint32_t unit,unsigned keep,uint8_t *scratch){
+ if(!scratch||unit!=s->unit||keep>1)return AF_STORE_INVALID;
+ int rc=af_storage_mount(s,unit);
+ if(rc!=AF_STORE_UNOWNED)return rc; /* Compatible saves are never reset. */
+ if(keep){
+#if AF_LEGACY_FIRST
+  af_store_header h;
+  if(s->read(s->user,AF_LEGACY_MARKER,&h,sizeof h))return AF_STORE_IO;
+  if(h.magic!=AF_OWNER||h.slot!=AF_LAYOUT||h.bytes!=AF_STORE_SLOTS||
+     h.unit!=unit||h.hcrc!=crc(&h,28))return AF_STORE_INVALID;
+#else
+  return AF_STORE_INVALID;
+#endif
+ }
+ if(af_clear_sector(s,AF_STORE_MARKER))return AF_STORE_IO;
+ for(unsigned a=AF_STORE_FIRST;a<0xbd000u;a+=4096)
+  if(af_clear_sector(s,a))return AF_STORE_IO;
+ if(keep){
+  /* The old copy stays intact until the new marker is committed. */
+  for(unsigned i=0;i<=AF_STORE_SLOTS*2u;i++){
+   unsigned a=i==AF_STORE_SLOTS*2u?AF_LEGACY_MARKER:AF_LEGACY_FIRST+i*4096;
+   if(s->read(s->user,a,scratch,4096))return AF_STORE_IO;
+   rc=af_storage_restore_sector(s,i,scratch,unit);
+   if(rc)return rc;
+  }
+  rc=af_storage_mount(s,unit);
+ }else rc=af_storage_initialize(s,unit);
+ if(rc)return rc;
+ for(unsigned a=0xc2000u;a<0xfe000u;a+=4096)
+  if(af_clear_sector(s,a))return AF_STORE_IO;
+ return AF_STORE_OK;
 }
 

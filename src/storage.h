@@ -17,6 +17,13 @@ typedef struct {
  uint32_t unit;
  unsigned mounted;
 } af_storage;
+#define AF_OWNER 0x314f4641u
+#define AF_LEGACY_FIRST 0u
+#define AF_LEGACY_MARKER 0u
+int af_storage_switch(af_storage*,uint32_t,unsigned,uint8_t*);
+int af_library_read(af_storage*,unsigned,unsigned,uint8_t*,uint32_t*);
+int af_library_write(af_storage*,unsigned,const uint8_t*,unsigned);
+
 int af_storage_range(uint32_t address,unsigned bytes);
 int af_storage_mount(af_storage *store,uint32_t unit);
 /* Explicit confirmed first Save may claim only a completely erased region. */
@@ -39,4 +46,5 @@ int af_storage_setting_save(af_storage *store,uint32_t key,uint32_t value);
 int af_storage_patch_save(af_storage *store,unsigned slot,const void *data,unsigned bytes);
 int af_storage_patch_load(af_storage *store,unsigned slot,void *data,unsigned capacity);
 unsigned af_storage_patch_slots(af_storage *store,unsigned bank);
+int af_storage_restore_sector(af_storage*,unsigned,uint8_t[4096],uint32_t);
 #endif

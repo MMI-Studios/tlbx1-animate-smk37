@@ -22,14 +22,14 @@ assert.equal(fixture(b),fixture(a),'edited parameter masks/LFO state audio round
 const live=await fresh();live.af_key(60,100);live.af_render(32);const voices=live.af_get(0,0,12,5),snapshot=save(live),bad=snapshot.slice();bad[40]^=1;assert.equal(load(live,bad),0);assert.equal(live.af_get(0,0,12,5),voices,'corrupt import retains held voices');assert.deepEqual(save(live),snapshot,'corrupt import retains full session');
 console.log('PASS: six exact cold preset imports; all80 float parameters; vector masks; ARP; corruption preserves session and live voices.');
 // Freeze old header lengths: v1=328, v2=344, v3=348; v4 adds 112 LFO bytes.
-for(const [version,header] of [[1,328],[2,344],[3,348],[4,460]]){
- const old=new Uint8Array(project.length-(464-header));old.set(project.subarray(0,header));old.set(project.subarray(464),header);
+for(const [version,header] of [[1,328],[2,344],[3,348],[4,460],[5,464]]){
+ const old=new Uint8Array(project.length-(548-header));old.set(project.subarray(0,header));old.set(project.subarray(548),header);
  const words=new DataView(old.buffer);words.setUint32(4,version,true);words.setUint32(8,old.length,true);words.setUint32(12,0,true);
  // Old modulation navigation had only three pages.
  words.setUint32(236+8*4,0,true);
  let hash=2166136261;for(const value of old)hash=Math.imul(hash^value,16777619)>>>0;words.setUint32(12,hash,true);
  const migrated=await fresh();assert.equal(load(migrated,old),1,`version ${version}`);
- assert.equal(migrated.af_get(0,0,12,2),1);
+ assert.equal(migrated.af_get(0,0,12,2),version===5?a.af_get(0,0,12,2):1);
  if(version<4)for(let slot=0;slot<4;slot++)assert.equal(migrated.af_get(0,slot,13,27),0);
 }
-console.log('PASS slot LFO/limiter project audio roundtrip and v1/v2/v3/v4 project migration.');
+console.log('PASS slot LFO/limiter project audio roundtrip and v1/v2/v3/v4/v5 project migration.');

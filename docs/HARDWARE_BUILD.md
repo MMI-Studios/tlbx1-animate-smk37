@@ -18,7 +18,8 @@ only synthesis engine; its sequencer has ten lanes. The active voice kernel is
 Voices are paired across CPU0 and CPU1, with block-rate preparation and
 SRAM-resident rendering, interrupt code, lookup tables and worker state.
 `AF_DUAL_CORE=1` is the default. The old whole-block offload design is not the
-current renderer. The linker reserves 48 KiB for DSP code and the build retains
+current renderer. Optional device code runs in RAMTEXT and grain capture reserves
+32 KiB inside the audio arena at startup. The linker reserves 48 KiB for core DSP code and the build retains
 a minimum 152 KiB audio arena. Refer to the generated manifest for the actual
 linked addresses and sizes of a particular build.
 
