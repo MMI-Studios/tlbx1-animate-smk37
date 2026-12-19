@@ -18,11 +18,16 @@ void ac_control_button(ac_controls*c,unsigned b,int down,uint32_t ms,ac_emit emi
  case AC_SCALE:if(!c->shift)ac_send(c,AC_SCALE_TOGGLE,0,0,emit,u);break;
  case AC_CHORD:ac_send(c,c->shift?AC_XY_TOGGLE:AC_CHORD_TOGGLE,0,0,emit,u);break;
  case AC_GLOBE:if(c->shift){ac_view_set(c,AC_VIEW_HOME,emit,u);break;}if(c->view==AC_VIEW_GLOBAL)ac_view_set(c,c->return_view,emit,u);else{c->return_view=c->view==AC_VIEW_LANES?AC_VIEW_PARAM:c->view;c->global_page=0;ac_view_set(c,AC_VIEW_GLOBAL,emit,u);}break;
- case AC_PARA:if(c->shift){c->mod_bank=0;ac_view_set(c,AC_VIEW_MOD,emit,u);}else ac_view_set(c,AC_VIEW_PARAM,emit,u);break;case AC_SEQ:ac_view_set(c,AC_VIEW_SEQ,emit,u);break;case AC_FX:ac_view_set(c,AC_VIEW_FX,emit,u);break;
+ case AC_PARA:if(c->shift){c->mod_bank=0;ac_view_set(c,AC_VIEW_MOD,emit,u);}else ac_view_set(c,AC_VIEW_PARAM,emit,u);break;case AC_SEQ:ac_view_set(c,AC_VIEW_SEQ,emit,u);break;case AC_FX:ac_view_set(c,c->shift?AC_VIEW_G8:AC_VIEW_FX,emit,u);break;
  case AC_PATCH:ac_send(c,c->shift?AC_PATCH_SAVE_REQUEST:c->view==AC_VIEW_PATCHES?AC_PATCH_LOAD_REQUEST:AC_PATCH_BROWSE,0,0,emit,u);break;
  case AC_OCT_DOWN:case AC_OCT_UP:ac_send(c,c->shift?AC_LENGTH_ADJUST:AC_OCTAVE_ADJUST,0,(b==AC_OCT_UP?1:-1)*(c->shift?16:1),emit,u);break;
  case AC_LEFT:case AC_RIGHT:{int d=b==AC_RIGHT?1:-1;
-  if(c->view==AC_VIEW_PATCHES)ac_send(c,AC_PATCH_SELECT,0,d,emit,u);
+  if(c->view==AC_VIEW_G8&&c->shift)ac_send(c,AC_DEVICE_EDIT,5,d,emit,u);
+  else if(c->view==AC_VIEW_FX||c->view>=AC_VIEW_G8){
+   ac_view v=c->view;
+   ac_view_set(c,d>0?(v==AC_VIEW_FX?AC_VIEW_G8:v==AC_VIEW_BUS?AC_VIEW_FX:v+1):(v==AC_VIEW_FX?AC_VIEW_BUS:v==AC_VIEW_G8?AC_VIEW_FX:v-1),emit,u);
+  }
+  else if(c->view==AC_VIEW_PATCHES)ac_send(c,AC_PATCH_SELECT,0,d,emit,u);
   else if(c->view==AC_VIEW_ROUTE&&c->shift)c->route_bank^=1;
   else if(c->view==AC_VIEW_SEQ||c->view==AC_VIEW_ROUTE)c->step_page=(uint8_t)((c->step_page+8+d)%8);
   else if(c->view==AC_VIEW_PARAM)c->param_bank^=1;
@@ -38,6 +43,7 @@ void ac_control_pad(ac_controls*c,unsigned p,int down,ac_emit emit,void*u){
  if(p>=16)return;
  uint16_t bit=(uint16_t)(1u<<p);int old=!!(c->pads&bit);if(down)c->pads|=bit;else{c->pads&=(uint16_t)~bit;c->edit_pads&=(uint16_t)~bit;}if(!down||old)return;
  if(c->view==AC_VIEW_CONFIRM){if(!c->shift&&p<2)ac_send(c,p==0?AC_PATCH_CONFIRM:AC_PATCH_CANCEL,0,0,emit,u);return;}
+ if(!c->shift&&c->view==AC_VIEW_G8){ac_send(c,AC_GATE_PAD,p,0,emit,u);return;}
  if(!c->shift&&c->view==AC_VIEW_PATCHES){if(p<4)ac_send(c,p==0?AC_PATCH_LOAD_REQUEST:p==1?AC_PATCH_CANCEL:p==2?AC_PATCH_SAVE_REQUEST:AC_PATCH_BANKS,0,0,emit,u);return;}
  if(!c->shift&&c->view==AC_VIEW_BANKS){if(p<4|| (p>=8&&p<12))ac_send(c,AC_PATCH_BANK_SELECT,0,p<4?p:p-4,emit,u);return;}
  if(c->shift){if(p==4){c->slot=(c->slot+1)%4;ac_send(c,AC_SLOT_SELECT,0,c->slot,emit,u);ac_view_set(c,AC_VIEW_PARAM,emit,u);return;}static const ac_view modes[8]={AC_VIEW_LANES,AC_VIEW_SEQ,AC_VIEW_PARAM,AC_VIEW_MIXER,AC_VIEW_PARAM,AC_VIEW_MASK,AC_VIEW_ROUTE,AC_VIEW_MOD};if(p==7)c->mod_bank=0;if(p<8)ac_view_set(c,modes[p],emit,u);else if(p==15)ac_view_set(c,AC_VIEW_VIS,emit,u);return;}
@@ -60,6 +66,7 @@ void ac_control_encoder(ac_controls*c,unsigned k,int d,ac_emit emit,void*u){
  case AC_VIEW_MIXER:{ac_action a={AC_PARAM_ADJUST,c->lane,(uint8_t)(k/2),(uint8_t)(k%2?ANIMATE_PAN:ANIMATE_LEVEL),(int16_t)(d>32767?32767:d< -32768?-32768:d)};if(emit)emit(u,&a);break;}
  case AC_VIEW_GLOBAL:if(c->global_page<5)ac_send(c,AC_GLOBAL_ADJUST,c->global_page*8+k,d,emit,u);break;
  case AC_VIEW_MOD:ac_send(c,AC_MOD_ADJUST,c->mod_bank*8+k,d,emit,u);break;
+ case AC_VIEW_G8:case AC_VIEW_GRAIN:case AC_VIEW_BUS:ac_send(c,AC_DEVICE_EDIT,k,d,emit,u);break;
  case AC_VIEW_FX:ac_send(c,AC_FX_ADJUST,k,d,emit,u);break;
  default:break;}
 }

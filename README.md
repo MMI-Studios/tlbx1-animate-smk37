@@ -1,6 +1,12 @@
 # TLBX: Animate firmware
 
-![Static Badge](https://img.shields.io/badge/Version-0.1.3-orange)
+![Static Badge](https://img.shields.io/badge/Version-0.2.0-orange)
+
+## Switching SMK instruments
+
+Use the Library Manager over USB MIDI to export and import individual keyboard user patches. Factory sounds remain read-only. Upload up to four single-cycle waves (256 signed 16-bit samples each). On hardware, turn K1 past the 289 built-in waves to select USER 1–4. Empty slots play the original register wave. A patch references its slot, so keep copies of the associated audio before switching firmware. The simulator uses the built-in wave bank.
+
+The seven instruments share one hardware bank. Back up each older instrument you want to keep while it is running, before the first switch. Confirming storage setup for a different instrument erases previous patches and settings. Compatible updates keep the active bank. Use the [updater](web/update.html) with one keyboard connected. If the port returns late, select **Finish storage setup** after restart. Restore a matching backup and power cycle to reload settings. Browser projects stay on the computer.
 
 ## GitHub firmware releases
 
@@ -78,7 +84,7 @@ These are possible future extensions, not requirements to keep changing the work
 - Full on-device sequence/project saving.
 - TRS MIDI.
 - User-selectable sample rate and bit depth; current audio is 44.1 kHz / 16-bit PCM.
-- Arbitrary sample/wavetable import beyond the included bank.
+- Continuous scanning of multi-frame tables and arbitrary sample playback.
 
 Browser projects are firmware-specific, not interchangeable with other applications' project formats. The current maintenance work is simulator alignment and recording any additional real-world findings. There is no current evidence requiring another DSP rewrite.
 
@@ -91,3 +97,17 @@ The active voice kernel is `src/baseline/voice_kernel.c`, with block-rate prepar
 ## License
 
 Firmware code is GPL-3.0-only ([LICENSE](LICENSE)), with Melodee/Felucca and other attribution in [LICENSING.md](LICENSING.md). Third-party Korg, Access Virus and Spectral Growl waveform data and the stock M-VAVE packaging input are not covered by that code license. Preserve their separate provenance and publication qualifications.
+
+## Release version
+
+Run `npm run version:sync` to increment the patch version or
+`npm run version:sync -- X.Y.Z` to set a specific version. The command
+updates package.json, the README badge and, inside the TLBX-1 workspace,
+the expected docs release version. Run `npm run version:sync -- --check`
+to check these values without changing them.
+
+The hardware and WASM builds read package.json for **GLOBE → About**.
+Rebuild both after a version change, then package the firmware and refresh
+the docs snapshot. The hosted installer checks the downloaded version.
+Review the new candidate and refresh tools/package-review.json before packaging.
+Use matching `release/X.Y.Z` and `vX.Y.Z` refs for release builds.

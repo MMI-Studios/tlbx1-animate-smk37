@@ -6,6 +6,26 @@ These files match the application pinned in [package-review.json](../tools/packa
 and its offline `build/smk/package-report.json`. GitHub releases rename the portable
 update without changing its bytes.
 
+BUILD 11 (2026-12-17) restores the core DSP memory layout and reduces
+sequencer work. The owner confirmed the optimizations passed manual
+testing on the SMK-37 Pro on 2026-12-18.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `animate-candidate.bin` | 513792 | `10ebec52e1de0d1071c33b393e95ef357bc5548b219837459951e91d31627669` |
+| `animate-update.bin` | 627712 | `6041d54afac82dd2f92f83dcd492d0a51710651538a12c4007cb3f578e443c07` |
+
+## Previous builds
+
+BUILD 10 (2026-12-17) adds Granulator and G8. The audio and storage checks
+passed locally. The owner reported unusable performance on the keyboard.
+Hold this build from release. Older builds cannot load format 6 patches.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `animate-candidate.bin` | 513616 | `97d3c7f342647316f6d2a4940a65813e73296bc14cc0ad44dc8209a033a7d556` |
+| `animate-update.bin` | 627712 | `45829edd105c65e6920c3e74305a1e8773562506f59a59fec70bd507a04b920c` |
+
 BUILD 9 (2026-12-16): BUILD 8 plus USB-MIDI on bulk endpoint 4 (0x84 / 0x04) with USB
 audio on, the fix found with diagnostic BUILD 3H (see
 [USB_MIDI_OUT_INVESTIGATION.md](USB_MIDI_OUT_INVESTIGATION.md)); same `usb.c` change as

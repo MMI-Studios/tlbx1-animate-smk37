@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include "patch.h"
+#include "devices.h"
 #include "runtime.h"
 #include "baseline/bridge.h"
 #include "support/music.h"
@@ -19,7 +20,9 @@ typedef struct {
  uint32_t filter_mode;  /* version 3: 0 per slot, 1 per voice */
  float slot_lfo[4][7]; /* version 4: independent slot modulation */
  uint32_t limiter_off; /* version 5: zero keeps older saves protected */
+ af_devices devices;
 } patch_file;
+#define PATCH_V5_SIZE ((unsigned)offsetof(patch_file,devices))
 #define PATCH_V4_SIZE ((unsigned)offsetof(patch_file,limiter_off))
 #define PATCH_V3_SIZE ((unsigned)offsetof(patch_file,slot_lfo))
 #define PATCH_V1_SIZE ((unsigned)offsetof(patch_file,wave))
@@ -59,7 +62,7 @@ int af_patch_save(unsigned slot){if(slot>=64||patch.pending)return 0;patch.selec
 void af_patch_cancel(void){if(!patch.pending){patch.confirm=0;patch.notice=0;}}
 unsigned af_patch_export(void *destination,unsigned capacity){
  if(!destination||capacity<sizeof(patch_file)||af_get(0,0,AC_D_GLOBAL,42)>0)return 0;
- patch_file p;memset(&p,0,sizeof p);p.magic=0x50544e41;p.version=5;p.size=sizeof p;for(unsigned r=0;r<4;r++)p.wave[r]=ab_wave_get(r);p.filter_mode=ab_filter_mode_get();p.limiter_off=!ab_limiter_get();
+ patch_file p;memset(&p,0,sizeof p);p.magic=0x50544e41;p.version=6;af_devices_save(&p.devices);p.size=sizeof p;for(unsigned r=0;r<4;r++)p.wave[r]=ab_wave_get(r);p.filter_mode=ab_filter_mode_get();p.limiter_off=!ab_limiter_get();
  aps_state*s=af_project_state();memcpy(p.base,s->base,sizeof p.base);memcpy(p.random_masks,s->mask,sizeof p.random_masks);
  for(unsigned i=0;i<14;i++)p.global[i]=af_get(0,0,AC_D_GLOBAL,patch_globals[i]);
  for(unsigned i=0;i<10;i++)p.level[i]=af_get(i,0,AC_D_LEVEL,0);
@@ -72,10 +75,11 @@ unsigned af_patch_export(void *destination,unsigned capacity){
 }
 /* Version 1 (original four waves) and version 2 (bank waves) are both accepted. */
 static int patch_read(const void *bytes,unsigned size,patch_file *p){
- if(!bytes||(size!=sizeof(patch_file)&&size!=PATCH_V4_SIZE&&size!=PATCH_V3_SIZE&&size!=PATCH_V2_SIZE&&size!=PATCH_V1_SIZE))return 0;memset(p,0,sizeof *p);memcpy(p,bytes,size);
- unsigned version=size==sizeof(patch_file)?5u:size==PATCH_V4_SIZE?4u:size==PATCH_V3_SIZE?3u:size==PATCH_V2_SIZE?2u:1u;
+ if(!bytes||(size!=sizeof(patch_file)&&size!=PATCH_V5_SIZE&&size!=PATCH_V4_SIZE&&size!=PATCH_V3_SIZE&&size!=PATCH_V2_SIZE&&size!=PATCH_V1_SIZE))return 0;memset(p,0,sizeof *p);memcpy(p,bytes,size);
+ unsigned version=size==sizeof(patch_file)?6u:size==PATCH_V5_SIZE?5u:size==PATCH_V4_SIZE?4u:size==PATCH_V3_SIZE?3u:size==PATCH_V2_SIZE?2u:1u;
  if(p->magic!=0x50544e41||p->version!=version||p->size!=size||p->checksum!=patch_hash(p,size))return 0;
  if(version==1)for(unsigned r=0;r<4;r++)p->wave[r]=r;
+ if(version==6&&!af_devices_valid(&p->devices))return 0;
  if(p->filter_mode>1||p->limiter_off>1)return 0;
  for(unsigned s=0;s<4;s++)for(unsigned k=0;k<7;k++)if(!ab_slot_lfo_valid(k,p->slot_lfo[s][k]))return 0;
  for(unsigned r=0;r<4;r++)if(p->wave[r]>=ab_wave_count())return 0;
@@ -101,6 +105,7 @@ int af_patch_import(const void *bytes,unsigned size){
  af_patch_restore_prepare();af_set(0,0,AC_D_GLOBAL,19,0);af_wheel(0,0);af_wheel(1,0);af_set(0,0,AC_D_GLOBAL,20,p.global[7]);
  for(unsigned r=0;r<4;r++)ab_wave(r,p.wave[r]);
  af_set(0,0,AC_D_GLOBAL,28,(float)p.filter_mode);
+ af_devices_load(p.version==6?&p.devices:0);
  af_set(0,0,AC_D_GLOBAL,2,(float)!p.limiter_off);
  for(unsigned s=0;s<4;s++){for(unsigned i=0;i<20;i++)af_set(0,s,AC_D_PARAM,i,p.base[s][i]);ab_slot_parameter_mask_set(s,p.masks[s]);af_project_state()->mask[s]=p.random_masks[s];}
  for(unsigned i=0;i<14;i++)if(i!=4&&i!=5&&i!=6&&i!=7)af_set(0,0,AC_D_GLOBAL,patch_globals[i],p.global[i]);
@@ -130,8 +135,8 @@ static void patch_factory(unsigned k){const afp_patch*f=&afp_patches[k];
 int af_patch_confirm(void){
  if(!patch.confirm||patch.pending)return 0;
  if(af_get(0,0,AC_D_GLOBAL,42)>0){patch.notice=AF_PATCH_NOTICE_RANDOM;return 0;}
- if(patch.confirm==AF_PATCH_LOAD&&patch.selection<6){patch.restoring=1;af_patch_restore_prepare();af_set(0,0,AC_D_GLOBAL,20,(float)patch.selection);patch.restoring=0;af_patch_changed();if(patch_retained_hash()==patch.default_retained)patch.saved_revision=patch.revision;patch.status=AF_PATCH_LOADED;patch.confirm=patch.notice=0;return 1;}
- if(patch.confirm==AF_PATCH_LOAD&&patch.selection<AF_PATCH_FACTORY){unsigned k=patch.selection;patch.restoring=1;patch_factory(k<16?k-AF_PATCH_ORIGINALS:k);patch.restoring=0;af_patch_changed();patch.saved_revision=patch.revision;patch.current=k;patch.status=AF_PATCH_LOADED;patch.confirm=patch.notice=0;return 1;}
+ if(patch.confirm==AF_PATCH_LOAD&&patch.selection<6){patch.restoring=1;af_patch_restore_prepare();af_set(0,0,AC_D_GLOBAL,20,(float)patch.selection);af_devices_factory(patch.selection);patch.restoring=0;af_patch_changed();if(patch_retained_hash()==patch.default_retained)patch.saved_revision=patch.revision;patch.status=AF_PATCH_LOADED;patch.confirm=patch.notice=0;return 1;}
+ if(patch.confirm==AF_PATCH_LOAD&&patch.selection<AF_PATCH_FACTORY){unsigned k=patch.selection;patch.restoring=1;patch_factory(k<16?k-AF_PATCH_ORIGINALS:k);af_devices_factory(k);patch.restoring=0;af_patch_changed();patch.saved_revision=patch.revision;patch.current=k;patch.status=AF_PATCH_LOADED;patch.confirm=patch.notice=0;return 1;}
  patch.slot=patch.selection-AF_PATCH_FACTORY;patch.bytes=0;
  if(patch.confirm==AF_PATCH_SAVE){patch.bytes=af_patch_export(patch_io.bytes,sizeof patch_io.bytes);if(!patch.bytes){patch.status=AF_PATCH_ERROR;patch.notice=AF_PATCH_NOTICE_INVALID;return 0;}}
  patch.captured_revision=patch.revision;patch.pending=patch.confirm;patch.confirm=0;patch.notice=0;patch.status=AF_PATCH_BUSY;if(++patch.id==0)patch.id=1;return 1;

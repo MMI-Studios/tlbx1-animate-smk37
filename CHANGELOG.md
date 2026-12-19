@@ -5,6 +5,21 @@ This consolidated history was established on 2026-12-09 from the implementation
 and project records. Entries remain unreleased rather than assigning unrecorded
 release dates. SMK-37_982 is the update identity, not a semantic release version.
 
+## [0.2.0] - 2026-12-19
+
+- Added USB MIDI transfers for individual user patches and four persistent single-cycle waveforms. K1 reaches the user slots after the factory waves.
+- Added shared SMK-37 storage and verified backup and restore in the updater. Compatible updates keep saves. Confirming an instrument switch erases the previous banks and settings. Back up each instrument before switching.
+- Added automatic vectorscope zoom up to 16× for quiet signals while preserving stereo balance and audio levels.
+- Added a live Granulator and 64-step G8 gate to the combined four-slot sound. Both start bypassed. GLOBE → Audio K8 selects 8, 12 (default), 16 or 24 grains. G8 K7 switches between PRE and POST FX.
+- Added device recall in format 6 user patches and browser projects. Formats 1–5 load with both devices off. Earlier firmware cannot read format 6 saves.
+- Reduced sequencer work at note onset by skipping empty parameter locks and decoding packed values directly.
+- Added Tape-Deck MIDI recognition to the updater.
+- The browser updater now stops if another updater conflicts with the selected keyboard. During the switch to update mode, it checks that the selected output disconnects, other keyboards stay connected and only one matching updater appears. Before installation, it rechecks the device identity and requires both MIDI ports to remain connected with matching IDs.
+- When resuming an update, the browser rechecks the MIDI ports after the keyboard replies. It stops if another SMK appears or an original updater port changes.
+- **Connect and check** now explains when it clears a verified connection and how to enable installation again with **Start device updater**.
+- Fixed Animate updater detection of keyboards running HexR.
+- Added `npm run version:sync` for package.json, the README badge and the hosted release version. Hardware and simulator About screens, installer metadata and release assets now use the package version.
+
 ## [0.1.3] - 2026-12-16
 
 ### Fixes

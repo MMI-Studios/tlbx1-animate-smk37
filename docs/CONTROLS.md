@@ -180,11 +180,35 @@ WT sync/division targets follow the existing position-LFO settings. In VOICE
 filter mode only slot A's filter targets affect sound, as explained below.
 
 New and older patches start with depth zero. Sound-patch and browser-project
-format 5 preserves all four LFO configurations and the global limiter choice;
-formats 1–4 remain loadable. Older firmware cannot read newly saved format-5
+format 6 preserves all four LFO configurations, limiter choice and both devices.
+Formats 1–5 remain loadable. Older firmware cannot read newly saved format-6
 files. Automatic voice shedding remains disabled. Modulating
 coefficient-heavy targets such as filters costs more than pan/level; hardware
 headroom at the owner's chosen polyphony remains to be measured.
+
+## Devices
+
+Press FX to return to the original effects. Left and Right cycle between
+Effects, G8, Granulator and Grain Bus. Device edits are live during playback.
+
+| Page | Controls |
+|---|---|
+| GLOBE → Audio | K8 grain budget (8, 12, 16 or 24, default 12) |
+| G8 (Shift + FX) | K1 enable, K2 gate steps per sixteenth (1, 2, 4, 8, 16), K3 smoothing (0–100 ms), K4 select step, K5 amplitude (0–15), K6 page, K7 PRE/POST FX |
+| G8 pads | Toggle the selected page’s 16 steps. Shift + arrows also changes page. K4 selects a step without toggling it. |
+| Granulator | K1 enable, K2 dry/wet, K3 rate (1–64 Hz), K4 size (8–450 ms), K5 pitch (±36 semitones), K6 contour, K7 spray, K8 freeze |
+| Grain Bus | K1 timing jitter, K2 size variation, K3 stereo width, K4 feedback, K5 read position (0 is newest), K6 reverse |
+
+Animate captures about 372 ms of the combined slot signal in mono and returns stereo grains.
+Freeze holds that buffer. When recalled on an empty buffer, it captures the
+first loop of new sound. Bypassing the Granulator clears the capture.
+Full wet keeps feeding the buffer. Reducing the budget lets active grains finish.
+G8 gates the blend before FX in PRE, or the complete mix in POST. Delay
+and reverb continue internally while POST is closed. Both devices start
+bypassed on older sounds. Device settings apply to the whole instrument. The grain budget is global.
+
+Audio K8 replaces the RANDOM LEFT readout. Browser projects include the
+grain budget. Patches leave it unchanged. Neither stores captured audio.
 
 ## Global output
 

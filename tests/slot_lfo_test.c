@@ -37,11 +37,11 @@ int main(int argc,char**argv){
  for(unsigned at=0;at<size;){unsigned k=size-at>1024?1024:size-at;assert(af_project_read(at,k)==k);memcpy(project+at,af_project_buffer(),k);at+=k;}
  af_init();assert(af_patch_import(patch,n));assert(af_get(0,0,AC_D_GLOBAL,2)==0);for(unsigned s=0;s<4;s++)assert(af_get(0,s,AC_D_MOD,27)==.1f*(s+1));
  af_init();project_load(project,size);assert(af_get(0,0,AC_D_GLOBAL,2)==0);for(unsigned s=0;s<4;s++)assert(af_get(0,s,AC_D_MOD,24)==4+s);assert(af_control_get(8)==3);free(project);
- {unsigned char old[1024];memcpy(old,patch,n);unsigned version=4,bytes=n-4;memcpy(old+4,&version,4);memcpy(old+8,&bytes,4);rehash(old,bytes);assert(af_patch_import(old,bytes));assert(af_get(0,0,AC_D_GLOBAL,2)==1);}
+ {unsigned char old[1024];memcpy(old,patch,n);unsigned version=4,bytes=n-84-4;memcpy(old+4,&version,4);memcpy(old+8,&bytes,4);rehash(old,bytes);assert(af_patch_import(old,bytes));assert(af_get(0,0,AC_D_GLOBAL,2)==1);}
  /* All old patch schemas migrate with new modulation disabled. */
- for(unsigned version=1;version<=3;version++){unsigned char old[1024];memcpy(old,patch,n);unsigned bytes=n-116-(version==1?20:version==2?4:0);memcpy(old+4,&version,4);memcpy(old+8,&bytes,4);rehash(old,bytes);assert(af_patch_import(old,bytes));for(unsigned s=0;s<4;s++)assert(af_get(0,s,AC_D_MOD,27)==0);}
+ for(unsigned version=1;version<=3;version++){unsigned char old[1024];memcpy(old,patch,n);unsigned bytes=n-84-116-(version==1?20:version==2?4:0);memcpy(old+4,&version,4);memcpy(old+8,&bytes,4);rehash(old,bytes);assert(af_patch_import(old,bytes));for(unsigned s=0;s<4;s++)assert(af_get(0,s,AC_D_MOD,27)==0);}
  /* A corrupt but checksummed LFO is rejected before changing the patch. */
- float invalid=25;memcpy(patch+n-116,&invalid,4);rehash(patch,n);assert(!af_patch_import(patch,n));
+ float invalid=25;memcpy(patch+n-84-116,&invalid,4);rehash(patch,n);assert(!af_patch_import(patch,n));
  /* Each target renders bounded audio without modifying any base control. */
  for(unsigned target=0;target<20;target++){
   af_init();float base[4][20];for(unsigned s=0;s<4;s++)for(unsigned p=0;p<20;p++)base[s][p]=af_get(0,s,AC_D_PARAM,p);

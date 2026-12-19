@@ -69,9 +69,28 @@ static uint32_t ak_len[4];
 static uint16_t ak_sel[4];
 static uint16_t ak_env_frac[NVOICE][4];
 static uint8_t ak_tables_ready;
+#if AF_HARDWARE
+/* Keep the register lookup RAM-only, even during parameter changes. */
+static int16_t ak_user[4][AK_BANK_FRAME];
+static uint8_t ak_present[4];
+extern int af_audio_read(unsigned slot,unsigned offset,void *dst,unsigned n);
+#endif
 _Static_assert(AK_BANK_FRAME >= 172u, "register holds the original waves");
 static void ak_load(unsigned reg, unsigned entry)
 {
+    unsigned selected = entry;
+#if AF_HARDWARE
+    if (entry >= AK_BANK_COUNT) {
+        unsigned slot = entry - AK_BANK_COUNT;
+        if (slot < 4 && ak_present[slot]) {
+            for (unsigned i = 0; i < AK_BANK_FRAME; i++) ak_wave[reg][i] = ak_user[slot][i];
+            ak_len[reg] = AK_BANK_FRAME;
+            ak_sel[reg] = (uint16_t)selected;
+            return;
+        }
+        entry = reg; /* Missing asset: play the original wave, retain the patch reference. */
+    }
+#endif
     if (entry < AK_BANK_ORIGINALS) {
         /* Q31 assets to Q15, with C's truncating division as before. */
         uint32_t len = animate_poc_lengths[entry];
@@ -83,24 +102,52 @@ static void ak_load(unsigned reg, unsigned entry)
         for (unsigned i = 0; i < AK_BANK_FRAME; i++) ak_wave[reg][i] = src[i];
         ak_len[reg] = AK_BANK_FRAME;
     }
-    ak_sel[reg] = (uint16_t)entry;
+    ak_sel[reg] = (uint16_t)selected;
 }
+#if AF_HARDWARE
+void af_audio_load(unsigned slot, unsigned bytes)
+{
+    if (slot >= 4) return;
+    ak_present[slot] = bytes == sizeof ak_user[slot] &&
+        af_audio_read(slot, 0, ak_user[slot], bytes) == 0;
+    for (unsigned reg = 0; reg < 4; reg++)
+        if (ak_sel[reg] == AK_BANK_COUNT + slot) ak_load(reg, ak_sel[reg]);
+}
+#endif
 static void ak_tables_init(void)
 {
     for (unsigned r = 0; r < 4; r++) ak_load(r, r);
     ak_filter_mode = 0;
     ak_tables_ready = 1;
 }
+unsigned ab_wave_count(void);
 int ab_wave(unsigned reg, unsigned entry)
 {
-    if (reg >= 4 || entry >= AK_BANK_COUNT) return 0;
+    if (reg >= 4 || entry >= ab_wave_count()) return 0;
     if (ak_sel[reg] != entry || !ak_tables_ready) ak_load(reg, entry);
     return 1;
 }
 unsigned ab_wave_get(unsigned reg) { return reg < 4 ? ak_sel[reg] : 0; }
-unsigned ab_wave_count(void) { return AK_BANK_COUNT; }
-unsigned ab_wave_frames(unsigned entry) { return entry < AK_BANK_ORIGINALS ? 1u : entry < AK_BANK_COUNT ? ak_bank_entries[entry].frames : 0u; }
-const char *ab_wave_name(unsigned entry) { return entry < AK_BANK_COUNT ? ak_bank_entries[entry].name : "--"; }
+unsigned ab_wave_count(void) {
+#if AF_HARDWARE
+    return AK_BANK_COUNT + 4;
+#else
+    return AK_BANK_COUNT;
+#endif
+}
+unsigned ab_wave_frames(unsigned entry) {
+    if (entry >= ab_wave_count()) return 0;
+    return entry < AK_BANK_ORIGINALS || entry >= AK_BANK_COUNT ? 1u : ak_bank_entries[entry].frames;
+}
+const char *ab_wave_name(unsigned entry) {
+    if (entry < AK_BANK_COUNT) return ak_bank_entries[entry].name;
+#if AF_HARDWARE
+    static const char *const names[] = {"USER 1","USER 2","USER 3","USER 4"};
+    unsigned slot = entry - AK_BANK_COUNT;
+    if (slot < 4) return ak_present[slot] ? names[slot] : "EMPTY";
+#endif
+    return "--";
+}
 MELODEE_DSP_INLINE int32_t ak_lookup(const int16_t *t, uint32_t len, uint32_t phase, uint32_t off)
 {
     uint64_t pos = (uint64_t)phase * len;

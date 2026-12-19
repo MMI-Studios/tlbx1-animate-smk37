@@ -42,7 +42,27 @@ float af_base_vector(unsigned axis){return axis<2?(af.xy?af.base_xy[axis]:ab_vec
 static float af_bound(float x,float lo,float hi){return x<lo?lo:x>hi?hi:x;}
 static float af_missing(void){union{uint32_t u;float f;}v={0x7fc00000};return v.f;}
 static void af_capture_base(float base[4][20]){for(unsigned s=0;s<4;s++)for(unsigned p=0;p<20;p++)base[s][p]=ab_slot_parameter_get(s,p);}
-static void af_lane_parameters(unsigned lane){uint32_t h=af.lane_handle[lane];if(!h)return;ab_voice_parameters_clear(h);for(unsigned s=0;s<4;s++)for(unsigned p=0;p<20;p++){float v;int locked=ap_lock_get(&af.project.locks[lane][af.lane_step[lane]][s],p,&v);if(p==ANIMATE_LEVEL&&af.level[lane]!=1){if(!locked)v=af.project.base[s][p];v*=af.level[lane];locked=1;}if(locked)(void)ab_voice_parameter(h,s,p,v);}}
+static void af_lane_parameters(unsigned lane){
+ uint32_t h=af.lane_handle[lane];if(!h)return;
+ ab_voice_parameters_clear(h);
+ for(unsigned s=0;s<4;s++){
+  const ap_lock*lock=&af.project.locks[lane][af.lane_step[lane]][s];
+  // The 151 used bits of an empty lock are all ones.
+  unsigned i=0;while(i<AP_LOCK_BYTES-1&&lock->bytes[i]==255)i++;
+  if(i==AP_LOCK_BYTES-1&&lock->bytes[i]==127){
+   if(af.level[lane]!=1)(void)ab_voice_parameter(h,s,ANIMATE_LEVEL,af.project.base[s][ANIMATE_LEVEL]*af.level[lane]);
+   continue;
+  }
+  for(unsigned p=0;p<20;p++){
+   float v;int locked=ap_lock_get(lock,p,&v);
+   if(p==ANIMATE_LEVEL&&af.level[lane]!=1){
+    if(!locked)v=af.project.base[s][p];
+    v*=af.level[lane];locked=1;
+   }
+   if(locked)(void)ab_voice_parameter(h,s,p,v);
+  }
+ }
+}
 static uint32_t af_start_pitch(int32_t pitch,unsigned velocity){if(pitch<0||pitch>1270000||!velocity)return 0;unsigned note=(unsigned)(pitch/10000);uint32_t h=ab_owned_note_on(note,velocity);if(pitch!=(int32_t)(note*10000))ab_voice_pitch(h,pitch);return h;}
 static void af_sequence_event(void*unused,const as_event*e){(void)unused;unsigned l=e->lane;if(e->on){int32_t pitch=animate_music_map(&af.music,e->note,0);af.lane_handle[l]=af_start_pitch(pitch,e->velocity);af.lane_generation[l]=e->generation;af.lane_step[l]=e->step;af.lane_born[l]=af.clock;af.pending_off[l]=0;af_lane_parameters(l);}else if(af.lane_generation[l]==e->generation){if(af.lane_born[l]==af.clock)af.pending_off[l]=1;else ab_note_off(af.lane_handle[l]);}}
 static void af_key_release(unsigned source,unsigned key,int force){if(force||(!af.hold&&!af.sustain))for(unsigned n=0;n<4;n++){ab_note_off(af.keys[source][key][n]);af.keys[source][key][n]=0;}}
@@ -62,7 +82,9 @@ unsigned af_midi_channel(void){return af_midi_ch;}
 unsigned af_midi_channel_changes(void){return af_midi_ch_changes;}
 int af_midi_channel_restore(unsigned channel){if(channel>15)return 0;af_midi_ch=channel;return 1;}
 int af_polyphony_restore(unsigned n){if(n<1||n>16)return 0;if(n>AF_MAX_POLYPHONY)n=AF_MAX_POLYPHONY;if(!ab_polyphony(n))return 0;af.poly=n;return 1;}
-void af_init(void){memset(&af,0,sizeof af);ab_init();ab_polyphony(AF_DEFAULT_POLYPHONY);af.poly=AF_DEFAULT_POLYPHONY;af.master=1;af.step_mask=15;af.route_mode=APS_PARAMS;af.route_scope=APS_SOUND;ac_control_init(&af.ui);float base[4][20];af_capture_base(base);(void)aps_init(&af.project,44100,base);for(unsigned l=0;l<10;l++)af.level[l]=1;af_visual_reset();af_patch_reset();}
+static unsigned af_tick_acc,af_tick_first,af_tick_count;static uint64_t af_tick_span_at;
+#include "devices.inc"
+void af_init(void){history=ab_grain_buffer();devices_reset();budget=12;ab_insert=0;memset(&af,0,sizeof af);ab_init();ab_polyphony(AF_DEFAULT_POLYPHONY);af.poly=AF_DEFAULT_POLYPHONY;af.master=1;af.step_mask=15;af.route_mode=APS_PARAMS;af.route_scope=APS_SOUND;ac_control_init(&af.ui);float base[4][20];af_capture_base(base);(void)aps_init(&af.project,44100,base);for(unsigned l=0;l<10;l++)af.level[l]=1;af_visual_reset();af_patch_reset();}
 static int af_random_target(unsigned first){unsigned lane=first/128,step=first%128;return (af.job.lane<0||lane==(unsigned)af.job.lane)&&(af.job.scope==APS_ALL||(af.job.scope==APS_PAGE&&step/16==af.job.page)||(af.job.scope==APS_SELECTED&&(af.job.selected[step/32]&(1u<<(step%32)))));}
 static void af_random_apply(void){int lane=af.lane_target==0?af.ui.lane:af.lane_target==1?-1:(int)af.lane_target-2;int slot=af.slot_target==0?af.ui.slot:af.slot_target==1?-1:(int)af.slot_target-2;
  if(af.job.remaining)return; /* Finish the visible edit job before another apply. */
@@ -91,7 +113,7 @@ static void af_random_tick(void){if(!af.job.remaining)return;
  * TRANSPORT 1: MIDI Start (step 1 on the next tick with MIDI clock, else at once),
  * Continue (resume at the current step) and Stop drive the sequencer. */
 static unsigned af_ext_clock,af_ext_transport,af_clock_changes,af_transport_changes;
-static unsigned af_tick_acc,af_tick_first,af_tick_count;static uint64_t af_tick_span_at;
+
 #define AF_SEQ_PARKED (~(uint64_t)0>>1)
 unsigned af_midi_clock(void){return af_ext_clock;}
 unsigned af_midi_transport(void){return af_ext_transport;}
@@ -117,7 +139,10 @@ static void af_realtime(unsigned status){as_sequence*q=&af.project.sequence;
  else if(status==0xFBu){if(!q->playing)af_ext_start(0);}
  else if(status==0xFCu&&q->playing){as_stop(q,af.clock,af_sequence_event,0);af_release();}}
 void af_render_q15(int32_t*out,unsigned frames){if(!out||frames%32)return;for(unsigned at=0;at<frames;at+=32){af_random_tick();as_advance(&af.project.sequence,af.clock,af_sequence_event,0);if(af_ext_clock&&af.project.sequence.playing)af.project.sequence.next_step=AF_SEQ_PARKED;if((af.arp||af.repeat)&&(af.arp_clock+=32)>=44100u*60/(af.project.sequence.bpm*4)){af.arp_clock=0;if(af.repeat){for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)if(af.down[s][k])af_key_trigger(s,k);}else{for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)af_key_release(s,k,1);for(unsigned n=1;n<=256;n++){unsigned key=(af.arp_key+n)%256;if(af.down[key/128][key%128]){af.arp_key=key;af_key_trigger(key/128,key%128);break;}}}}
- ab_render(out+at*2,32);af_visual_capture(out+at*2,32);for(unsigned l=0;l<10;l++)if(af.pending_off[l]){ab_note_off(af.lane_handle[l]);af.pending_off[l]=0;}af.clock+=32;}}
+ ab_insert=(gr[GR_ON]||(!g8[1]&&(g8[0]||g8_gain!=1)))?insert_audio:0;
+ ab_render(out+at*2,32);
+ if(g8[1]&&(g8[0]||g8_gain!=1))g8_process(out+at*2,32,gate_step(),0,0);
+ af_visual_capture(out+at*2,32);for(unsigned l=0;l<10;l++)if(af.pending_off[l]){ab_note_off(af.lane_handle[l]);af.pending_off[l]=0;}af.clock+=32;}}
 void af_render(unsigned frames){if(frames>256||frames%32)return;for(unsigned at=0;at<frames;at+=32){af_render_q15(af.block,32);for(unsigned i=0;i<64;i++)af.output[at*2+i]=af.block[i]/32768.f;}}
 float *af_output(void){return af.output;}
 void af_key(unsigned note,unsigned velocity){af_live_key(0,note,velocity);}
@@ -132,9 +157,11 @@ const uint16_t*af_visual_bins(void){return tlbx_visual_bins();}
 static const unsigned af_fx_ids[7]={33,34,35,36,0,39,38};
 float af_get(unsigned lane,unsigned slot,unsigned field,unsigned index){if(lane>=10||slot>=4)return af_missing();as_sequence*q=&af.project.sequence;
  if(field==AC_D_STATUS){switch(index){case 0:return af_patch_dirty();case 1:return af_patch_selection();case 2:return af_patch_occupied();case 3:return af_patch_confirm_kind();case 4:return af_patch_status();case 5:return af_patch_notice();case 6:return af_patch_current();default:return af_missing();}}
+ if(field==AC_D_DEVICE)return device_get(index);
+ if(field==AC_D_GLOBAL&&index==7)return budget;
  if(field==AC_D_GLOBAL&&index==2)return ab_limiter_get();
  if(field==AC_D_GLOBAL&&index==3)return ab_limiter_reduction()*100.f;
- if(field==AC_D_GLOBAL&&(index==7||index==42))return af.job.remaining;
+ if(field==AC_D_GLOBAL&&index==42)return af.job.remaining;
  if(field==AC_D_GLOBAL&&index==11){unsigned held=0;for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)held+=af.down[s][k]!=0;return held;}
  if(field==AC_D_GLOBAL&&index==12)return af.shed;
  if(field==AC_D_GLOBAL&&index>=21&&index<=23)return af.hardware_valid?(float)af_worker_metrics[index-21]:-1;
@@ -223,7 +250,13 @@ static void af_dispatch(void*unused,const ac_action*a){(void)unused;unsigned l=a
  case AC_RANDOM_ROUTE_ADJUST:if(p>=2&&p<=6)af_set(l,s,AC_D_ROUTE,p,a->value);else af_adjust(l,s,AC_D_ROUTE,p,a->value);break;
  case AC_RANDOM_STEP_TOGGLE:if(af.route_scope==APS_SELECTED)af_set(l,s,AC_D_SELECTED,p,!af_get(l,s,AC_D_SELECTED,p));break;
  case AC_RANDOM_APPLY:af_random_apply();break;
- case AC_GLOBAL_ADJUST:if(p==20){if(af_patch_load((unsigned)af_bound((int)af.preset+a->value,0,5)))af.ui.view=AC_VIEW_CONFIRM;}else af_adjust(l,s,AC_D_GLOBAL,p,a->value);break;
+ case AC_DEVICE_EDIT:device_edit(p,a->value);break;
+ case AC_GATE_PAD:g8_sel=(g8_sel&48)+p;g8[4+g8_sel]=g8[4+g8_sel]?0:15;af_patch_changed();break;
+ case AC_GLOBAL_ADJUST:if(p==7){
+  const unsigned limits[]={8,12,16,24};int i=0;
+  while(i<3&&limits[i]!=budget)i++;
+  i+=a->value;budget=limits[i<0?0:i>3?3:i];
+ }else if(p==20){if(af_patch_load((unsigned)af_bound((int)af.preset+a->value,0,5)))af.ui.view=AC_VIEW_CONFIRM;}else af_adjust(l,s,AC_D_GLOBAL,p,a->value);break;
  case AC_MOD_ADJUST:af_adjust(l,s,AC_D_MOD,p,a->value);break;
  case AC_FX_ADJUST:af_adjust(l,s,AC_D_FX,p,a->value);break;
  case AC_PRESET_ADJUST:af_patch_load((af.preset+6+(a->value>0?1:5))%6);af.ui.view=AC_VIEW_CONFIRM;break;
@@ -246,8 +279,11 @@ void af_pad(unsigned p,int down){ac_control_pad(&af.ui,p,down,af_dispatch,0);}
 void af_encoder(unsigned e,int d){ac_control_encoder(&af.ui,e,d,af_dispatch,0);}
 void af_fader(unsigned f,unsigned v){ac_control_fader(&af.ui,f,v,af_dispatch,0);}
 unsigned af_control_get(unsigned i){switch(i){case 0:return af.ui.view;case 1:return af.ui.lane;case 2:return af.ui.slot;case 3:return af.ui.step_page;case 4:return af.ui.param_bank;case 5:return af.ui.random_bank;case 6:return af.ui.route_bank;case 7:return af.ui.global_page;case 8:return af.ui.mod_bank;case 9:return af.ui.visualizer;case 10:return af.ui.shift;case 11:return af.preset;case 12:return(unsigned)(af.pitch+8192);case 13:return af.mod;case 14:return af.xy;case 15:return af.ui.mixer_bank;case 16:return(unsigned)(af.octave+3);default:return 0;}}
-int af_control_set(unsigned i,unsigned v){switch(i){case 0:if(v>AC_VIEW_BANKS)return 0;af.ui.view=(ac_view)v;af.ui.edit_pads=0;break;case 1:if(v>=10)return 0;af.ui.lane=v;break;case 2:if(v>=4)return 0;if(v!=af.ui.slot&&ab_slot_get(0,AB_SOLO))af_patch_changed();af.ui.slot=v;ab_slot(v,AB_SLOT,v);break;case 3:if(v>=8)return 0;af.ui.step_page=v;break;case 4:if(v>=2)return 0;af.ui.param_bank=v;break;case 5:if(v>=3)return 0;af.ui.random_bank=v;break;case 6:if(v>=2)return 0;af.ui.route_bank=v;break;case 7:if(v>=AC_GLOBAL_PAGES)return 0;af.ui.global_page=v;break;case 8:if(v>=4)return 0;af.ui.mod_bank=v;break;case 9:if(v>=3)return 0;af.ui.visualizer=v;break;case 15:if(v>=3)return 0;af.ui.mixer_bank=v;break;case 16:if(v>6)return 0;if(af.octave!=(int)v-3)af_patch_changed();af.octave=(int)v-3;break;default:return 0;}return 1;}
-unsigned af_pad_lights(unsigned ms){if(af.ui.view==AC_VIEW_BANKS){unsigned b=af_patch_selection()/16;unsigned lights=af.ui.patch_save_bank?0x0f00u:0x0f0fu;if((ms/250)%2)lights&=~(1u<<(b<4?b:b+4));return lights;}if(af.ui.view==AC_VIEW_PATCHES)return 15;unsigned mask=0;for(unsigned p=0;p<16;p++){unsigned step=af.ui.step_page*16+p;if(af.ui.view==AC_VIEW_ROUTE?af_get(af.ui.lane,af.ui.slot,AC_D_SELECTED,step):af.project.sequence.steps[af.ui.lane][step].enabled)mask|=1u<<p;}return mask;}
+int af_control_set(unsigned i,unsigned v){switch(i){case 0:if(v>AC_VIEW_BUS)return 0;af.ui.view=(ac_view)v;af.ui.edit_pads=0;break;case 1:if(v>=10)return 0;af.ui.lane=v;break;case 2:if(v>=4)return 0;if(v!=af.ui.slot&&ab_slot_get(0,AB_SOLO))af_patch_changed();af.ui.slot=v;ab_slot(v,AB_SLOT,v);break;case 3:if(v>=8)return 0;af.ui.step_page=v;break;case 4:if(v>=2)return 0;af.ui.param_bank=v;break;case 5:if(v>=3)return 0;af.ui.random_bank=v;break;case 6:if(v>=2)return 0;af.ui.route_bank=v;break;case 7:if(v>=AC_GLOBAL_PAGES)return 0;af.ui.global_page=v;break;case 8:if(v>=4)return 0;af.ui.mod_bank=v;break;case 9:if(v>=3)return 0;af.ui.visualizer=v;break;case 15:if(v>=3)return 0;af.ui.mixer_bank=v;break;case 16:if(v>6)return 0;if(af.octave!=(int)v-3)af_patch_changed();af.octave=(int)v-3;break;default:return 0;}return 1;}
+unsigned af_pad_lights(unsigned ms){if(af.ui.view==AC_VIEW_G8){
+ unsigned mask=0;for(unsigned j=0;j<16;j++)if(g8[4+(g8_sel&48)+j])mask|=1u<<j;
+ return mask;
+ }if(af.ui.view==AC_VIEW_BANKS){unsigned b=af_patch_selection()/16;unsigned lights=af.ui.patch_save_bank?0x0f00u:0x0f0fu;if((ms/250)%2)lights&=~(1u<<(b<4?b:b+4));return lights;}if(af.ui.view==AC_VIEW_PATCHES)return 15;unsigned mask=0;for(unsigned p=0;p<16;p++){unsigned step=af.ui.step_page*16+p;if(af.ui.view==AC_VIEW_ROUTE?af_get(af.ui.lane,af.ui.slot,AC_D_SELECTED,step):af.project.sequence.steps[af.ui.lane][step].enabled)mask|=1u<<p;}return mask;}
 unsigned af_button_lights(void){return(af.project.sequence.playing?(1u<<16):0)|(af.record?(1u<<17):0)|(af.ui.shift?(1u<<11):0)|((af.hold||af.repeat)?(1u<<7):0);}
 const char*af_label(unsigned lane,unsigned slot,unsigned field,unsigned index){(void)lane;(void)slot;
  static const char*global[40]={"MASTER","POLYPHONY","PCM BITS","SYNTH HZ","AUDIO %","VOICES","LATE BUFFERS","", "TEMPO","LENGTH","DIVISION","","","","","", "HOLD","ARP","REPEAT","WHEEL XY","PRESET","","","", "SCALE","ROOT","KEY MAP","TRANSPOSE","FILTER MODE","MIDI CHANNEL","MIDI CLOCK","TRANSPORT", "CHORD","VOICING","","","","","",""};
@@ -257,13 +293,18 @@ const char*af_label(unsigned lane,unsigned slot,unsigned field,unsigned index){(
  static const char*fx[8]={"DISTORTION","CHORUS","DELAY SEND","REVERB SEND","TRACK LEVEL","TRACK PAN","GLIDE","SLOT SOLO"};
  if(field==AC_D_PARAM){if(index==AF_PARAM_WAVE)return"WAVE";const animate_parameter_metadata*m=animate_parameter_info(index);return m?m->label:"--";}
  if(field==AC_D_RANDOM_MASK){for(unsigned p=0;p<20;p++)if(animate_parameter_info(p)->random_mask_bit==index)return animate_parameter_info(p)->label;return"--";}
+ if(field==AC_D_DEVICE){
+  static const char*labels[]={"G8","RATE X","SMOOTH MS","STEP","GAIN","PAGE","POSITION",""};
+  return index<8?labels[index]:index<22?gr_label[index-8]:"";
+ }
+ if(field==AC_D_GLOBAL&&index==7)return "GRAINS";
  if(field==AC_D_GLOBAL&&index==2)return "LIMITER";
  if(field==AC_D_GLOBAL&&index==3)return "LIMIT RED %";
  if(field==AC_D_GLOBAL&&index>=21&&index<=23){static const char*names[]={"CPU1 ONLINE","CPU1 VOICES","CPU1 TIMEOUTS"};return names[index-21];}
  if(field==AC_D_GLOBAL&&index>=48&&index<56){static const char*names[]={"TOTAL US","RENDER US","SCAN US","USB US","OTHER US","VOICES BEFORE","LIMIT US","SCAN IRQS"};return names[index-48];}
  if(field==AC_D_GLOBAL&&index>=56&&index<64){static const char*names[]={"USB RX PKTS","SYSEX IN","ID QUERIES","REPLY QUEUED","REPLY FAILS","USB TX PKTS","TX WAITING","USB RESETS"};return names[index-56];}
  if(field==AC_D_GLOBAL&&index>=64&&index<72){static const char*names[]={"SUSPENDS","TX BLOCKED","TXCSR HEX","USB FRAME","RESENDS","SIE DEAD","ATTACHES","SETUPS"};return names[index-64];}
- if(field==AC_D_GLOBAL)return index==11?"HELD KEYS":index==12?"SHED VOICES":index==13?"RENDER US":index==14?"IRQ US":index==15?"OTHER US":index==7||index==42?"RANDOM LEFT":index<40?global[index]:"--";
+ if(field==AC_D_GLOBAL)return index==11?"HELD KEYS":index==12?"SHED VOICES":index==13?"RENDER US":index==14?"IRQ US":index==15?"OTHER US":index==42?"RANDOM LEFT":index<40?global[index]:"--";
  if(field==AC_D_ROUTE)return index<12?route[index]:"--";
  if(field==AC_D_MOD&&index>=24&&index<31){static const char*names[7]={"TARGET","SHAPE","RATE HZ","DEPTH","SYNC","DIVISION","PHASE"};return names[index-24];}
  if(field==AC_D_MOD)return index<16?mods[index%8]:index<21?wt[index-16]:"--";
@@ -287,6 +328,12 @@ const char*af_value(unsigned lane,unsigned slot,unsigned field,unsigned index){f
  if(field==AC_D_RANDOM_MASK||field==AC_D_HOLD||field==AC_D_SELECTED)return n?"ON":"OFF";
  if(field==AC_D_PARAM){if(index==0)return n>=0&&n<4?ab_wave_name(ab_wave_get((unsigned)n)):"--";if(index==AF_PARAM_WAVE)return ab_wave_name((unsigned)n);if(index==6)return n>=0&&n<5?animate_lfo_shape_labels[n]:"--";if(index==9)return n>=0&&n<8?animate_lfo_division_labels[n]:"--";if(index==13)return n>=0&&n<5?animate_filter_labels[n]:"--";if(index==8)return n?"ON":"OFF";}
  if(field==AC_D_ROUTE&&index==0){static const char*names[3]={"STEPS","PARAM","BOTH"};return n>=0&&n<3?names[n]:"--";}if(field==AC_D_ROUTE&&index==1){static const char*names[4]={"SOUND","PICK","PAGE","ALL"};return n>=0&&n<4?names[n]:"--";}if(field==AC_D_ROUTE&&(index==8||index==9)&&n<2)return n?"ALL":"SEL";
+ if(field==AC_D_DEVICE){
+  if(index==6)return n?"POST":"PRE";
+  if(index==0||index==8||index==15||index==21)return n?"ON":"OFF";
+  return af_number(v);
+ }
+ if(field==AC_D_GLOBAL&&index==7)return af_number(v);
  if(field==AC_D_GLOBAL&&index==2)return n?"ON":"OFF";
  if(field==AC_D_GLOBAL&&index==3)return af_number((float)n);
  if(field==AC_D_GLOBAL&&index==24)return animate_scale_name((unsigned)n,0);

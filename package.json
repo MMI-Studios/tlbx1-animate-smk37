@@ -1,8 +1,11 @@
 {
     "name": "tlbx-animate-smk37",
-    "version": "0.1.3",
+    "version": "0.2.0",
     "license": "Proprietary",
     "private": true,
+    "scripts": {
+        "version:sync": "node tools/version-sync.mjs"
+    },
     "type": "module",
     "description": "M-Vave SMK-37 firmware port of the Animate wavetable vector synthesizer from TLBX-1."
 }

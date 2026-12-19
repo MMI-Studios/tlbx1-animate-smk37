@@ -93,6 +93,7 @@ SECTIONS
         *(.text.spread_sum)
         *(.text.tune_cache_update)
         *(.text.af_voice_count)
+        *(.text.af_lane_parameters .text.ap_lock_get .text.as_event_send .text.af_sequence_event)
         . = ALIGN(4); _dsp_end = .; } > DSPHOT AT > XIP
     _dsp_load = LOADADDR(.dsp_text);
     /* RAM routines and boot-copied tables precede the generic .text rule so the
@@ -139,6 +140,8 @@ SECTIONS
         *(.rodata.DIV_DEN)
         *board.o(.rodata.cst*)
         *baseline_bridge.o(.rodata.cst*)
+        /* Copy optional device code with the tables, outside the voice kernel. */
+        . = ALIGN(4); _devices_start = .; *(.device_text) _devices_end = .;
         . = ALIGN(4); _dt_end = .; } > RAMTEXT AT > XIP
     _dt_load = LOADADDR(.dsp_tables);
     .text : { *(.text*) *(.rodata*) . = ALIGN(4); _etext = .; } > XIP

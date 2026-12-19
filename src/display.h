@@ -2,7 +2,7 @@
 #define AC_DISPLAY_H
 #include "control.h"
 typedef struct {uint32_t type,x,y,w,h,color;char text[32];} ac_draw_command;
-enum {AC_D_PARAM,AC_D_LEVEL,AC_D_PAN,AC_D_MUTE,AC_D_STEP,AC_D_STEP_FIELD,AC_D_PLAYING,AC_D_PLAYHEAD,AC_D_HOLD,AC_D_RANDOM_MASK,AC_D_ROUTE,AC_D_SELECTED,AC_D_GLOBAL,AC_D_MOD,AC_D_FX,AC_D_STATUS};
+enum {AC_D_PARAM,AC_D_LEVEL,AC_D_PAN,AC_D_MUTE,AC_D_STEP,AC_D_STEP_FIELD,AC_D_PLAYING,AC_D_PLAYHEAD,AC_D_HOLD,AC_D_RANDOM_MASK,AC_D_ROUTE,AC_D_SELECTED,AC_D_GLOBAL,AC_D_MOD,AC_D_FX,AC_D_STATUS,AC_D_DEVICE};
 /* get returns actual numeric values, not invented defaults. label/value may
  * return persistent strings; draw copies them immediately. value formats units
  * or enum names, preferred over numeric get for presentation. NULL get displays

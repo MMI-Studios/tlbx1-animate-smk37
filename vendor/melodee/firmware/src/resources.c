@@ -7,7 +7,7 @@
  * code/data/retained-state boundary. Small banks first preserve the large
  * contiguous POOL bank for delay/reverb/performance buffers. */
 enum { RES_ENGINE0, RES_SLICER0 = RES_ENGINE0 + NPART,
-       RES_PERFORM = RES_SLICER0 + NTRK, RES_CHORUS, RES_REVERB, RES_DELAY, RES_LEGACY0, RES_LEGACY1, RES_COUNT };
+       RES_PERFORM = RES_SLICER0 + NTRK, RES_CHORUS, RES_REVERB, RES_DELAY, RES_LEGACY0, RES_LEGACY1, RES_GRAIN, RES_COUNT };
 static struct { void *ptr; uint32_t size; } resource[RES_COUNT];
 static uint32_t resource_peak, resource_failures;
 #ifdef FM1_IRQ_TARGET

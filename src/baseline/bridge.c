@@ -69,6 +69,12 @@ static uint32_t shed_count;
 #include "audio_shed_voice.h"
 #include "slicer.c"
 #include "fx.c"
+/* A single arena reservation at boot. Even the main bank alone covers
+ * all Animate buffers with both optional performance lines counted. */
+enum { GRAIN_BYTES=16384u*sizeof(int16_t) };
+_Static_assert(GRAIN_BYTES+sizeof(animate_part_t)+REV_MEMORY_BYTES+
+ (DL_N+CHO_LEN+2u*NTRK*SL_LEN)*sizeof(int16_t)<=152u*1024u,"Animate arena capacity");
+int16_t *ab_grain_buffer(void){return resource_get(RES_GRAIN,GRAIN_BYTES);}
 /* The bridge caller supplies notes directly; no donor sequencer/UI events. */
 static void events_block(uint32_t n){(void)n;}
 

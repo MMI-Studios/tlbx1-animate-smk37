@@ -1,5 +1,19 @@
 # Animate hardware performance investigation
 
+## Granulator size and rate interaction (2026-12-18, deferred)
+
+During manual SMK-37 Pro testing, the owner reported that maximum grain
+rate with size at minimum generally played cleanly. Maximum grain size
+with rate at 1 Hz also generally played cleanly. Raising both together
+caused audio overruns and audible artifacts at some combinations, even
+before both controls reached maximum.
+
+The usable range of each control appears to depend on the other. Exact
+thresholds and the cause remain unmeasured. When revisiting, record size
+(ms) and rate (Hz) together at the onset of overruns, holding the preset,
+polyphony, grain budget and other effects constant. Investigation deferred
+at the owner's request.
+
 ## Slot-LFO candidate (2026-12-04)
 
 The new four slot LFOs advance once per 32-sample block, shared by voices.

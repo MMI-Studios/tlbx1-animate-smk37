@@ -43,10 +43,10 @@ const uint8_t *ac_display_font(void){return &display_font[0][0];}
 enum {AC_BG=0x0841,AC_INK=0xF79F,AC_PURPLE=0xC1DF,AC_DEEP=0x486F,AC_ORANGE=0xE364,AC_MUTED=0xACD8,AC_DIM=0x5AAD,AC_SLATE=0x2946,AC_BEAT=0x3A0B};
 /* Short build label on Home (bump per installed test build). */
 #ifndef AC_BUILD_TAG
-#define AC_BUILD_TAG "9"
+#define AC_BUILD_TAG "11"
 #endif
-#ifndef AC_VERSION
-#define AC_VERSION "0.1"
+#ifndef TLBX_VERSION
+#define TLBX_VERSION "DEV"
 #endif
 enum {AC_ROW0=30,AC_ROWH=18,AC_LEGEND=186,AC_LEGEND2=204,AC_FOOT=224};
 static void ac_rect(unsigned x,unsigned y,unsigned w,unsigned h,unsigned color){if(used>=64||x>=240||y>=240||!w||!h)return;ac_draw_command*c=&commands[used++];c->type=0;c->x=x;c->y=y;c->w=w>240-x?240-x:w;c->h=h>240-y?240-y:h;c->color=color;c->text[0]=0;}
@@ -99,12 +99,12 @@ static void ac_steps(const ac_controls*c,const ac_display_source*s,unsigned fiel
   ac_rect(5+k%8*29,AC_LEGEND+k/8*15,25,10,color);}
 }
 void ac_display_draw(const ac_controls*c,const ac_display_source*s){
- static const char*views[]={"SEQUENCER","PARAM","MIXER","LANES","RANDOM MASK","RANDOM ROUTE","VISUALIZER","GLOBAL","MODULATION","EFFECTS","ANIMATE","PATCHES","CONFIRM","BANKS"};
+ static const char*views[]={"SEQUENCER","PARAM","MIXER","LANES","RANDOM MASK","RANDOM ROUTE","VISUALIZER","GLOBAL","MODULATION","EFFECTS","ANIMATE","PATCHES","CONFIRM","BANKS","G8","GRANULATOR","GRAIN BUS"};
  static const char*globals[]={"AUDIO","TIMING","ENGINE","SCALE","CHORD","USB MIDI","USB TX","OVERLOAD"};static const char*mods[]={"VECTOR X","VECTOR Y","SLOT WT LFO","SLOT LFO"};
  used=0;ac_rect(0,0,240,240,AC_BG);
  char title[12]="SLOT A";if(c->view==AC_VIEW_PARAM)title[5]=(char)('A'+c->slot%4);
  int fine=c->shift&&c->view==AC_VIEW_MOD&&c->mod_bank==3;
- const char*name=fine?"LFO FINE":c->shift?"SHIFT":c->view==AC_VIEW_PARAM?title:c->view==AC_VIEW_MOD?mods[c->mod_bank%4]:views[c->view<=AC_VIEW_BANKS?c->view:0];
+ const char*name=fine?"LFO FINE":c->shift?"SHIFT":c->view==AC_VIEW_PARAM?title:c->view==AC_VIEW_MOD?mods[c->mod_bank%4]:views[c->view<=AC_VIEW_BUS?c->view:0];
  ac_header(c,s,name,c->shift?AC_ORANGE:AC_INK);
  if(c->shift&&!fine){
   /* Paired shortcuts in two columns, then full-width long actions. */
@@ -135,6 +135,16 @@ void ac_display_draw(const ac_controls*c,const ac_display_source*s){
   char bank[]="F1 / PATCH 01";bank[0]=factory?'F':'U';bank[1]=(char)('1'+selected/16%4);bank[11]=(char)('0'+(selected%16+1)/10);bank[12]=(char)('0'+(selected%16+1)%10);ac_textc(8,72,228,AC_PURPLE,bank);
   ac_textc(8,AC_LEGEND,228,AC_DIM,"BROWSE KEEPS SOUND");
  }
+ else if(c->view>=AC_VIEW_G8&&c->view<=AC_VIEW_BUS){
+  unsigned base=(c->view-AC_VIEW_G8)*8;
+  for(unsigned k=0;k<(base==0?7:base==8?8:6);k++)ac_row(s,0,0,k,AC_D_DEVICE,base+k,"");
+  if(!base)for(unsigned j=0;j<16;j++){
+   unsigned h=1+(unsigned)ac_get(s,0,0,AC_D_DEVICE,24+j);
+   unsigned step=(unsigned)ac_get(s,0,0,AC_D_DEVICE,3)-1;
+   ac_rect(8+14*j,AC_LEGEND+12-h,11,h,j==(step%16)?AC_ORANGE:AC_PURPLE);
+   if(ac_get(s,0,0,AC_D_DEVICE,0)&&ac_get(s,0,0,AC_D_DEVICE,22)==(step&48)+j)ac_rect(8+14*j,AC_LEGEND+13,11,2,AC_ORANGE);
+  }
+ }
  else if(c->view==AC_VIEW_BANKS){
   ac_textc(8,AC_ROW0+4,224,AC_INK,c->patch_save_bank?"CHOOSE USER BANK":"SELECT PATCH BANK");
   ac_textc(8,AC_ROW0+30,224,AC_MUTED,"16 PATCHES PER BANK");
@@ -163,7 +173,7 @@ void ac_display_draw(const ac_controls*c,const ac_display_source*s){
   for(unsigned k=0;k<(c->route_bank?4u:7u);k++)ac_row(s,c->lane,c->slot,k,AC_D_ROUTE,c->route_bank?8+k:k,c->route_bank?targets[k]:route[k]);
   if(!c->route_bank)ac_steps(c,s,AC_D_SELECTED,AC_PURPLE);else ac_textc(8,AC_LEGEND,228,AC_MUTED,"SHIFT ARROWS: ROUTE");}
  else if(c->view==AC_VIEW_GLOBAL||c->view==AC_VIEW_MOD||c->view==AC_VIEW_FX){unsigned field=c->view==AC_VIEW_GLOBAL?AC_D_GLOBAL:c->view==AC_VIEW_MOD?AC_D_MOD:AC_D_FX,bank=c->view==AC_VIEW_GLOBAL?c->global_page:c->view==AC_VIEW_MOD?c->mod_bank:0;
-  if(c->view==AC_VIEW_GLOBAL&&ac_global_base(bank)==AC_GLOBAL_ABOUT){static const char*about[11]={"TLBX-1 ANIMATE","VERSION " AC_VERSION,"BUILD " AC_BUILD_TAG,"ID SMK-37_982","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};
+  if(c->view==AC_VIEW_GLOBAL&&ac_global_base(bank)==AC_GLOBAL_ABOUT){static const char*about[11]={"TLBX-1 ANIMATE","VERSION " TLBX_VERSION,"BUILD " AC_BUILD_TAG,"ID SMK-37_982","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};
    for(unsigned k=0;k<11;k++)ac_textc(8,AC_ROW0+k*14,228,k==0?AC_ORANGE:k<4?AC_INK:AC_MUTED,about[k]);}
   else for(unsigned k=0;k<8;k++)ac_row(s,c->lane,c->slot,k,field,(c->view==AC_VIEW_GLOBAL?ac_global_base(bank):bank*8)+k,"");
   if(c->view==AC_VIEW_GLOBAL){{unsigned base=ac_global_base(bank);ac_textc(8,AC_LEGEND,144,AC_MUTED,base==AC_GLOBAL_ABOUT?"ABOUT":globals[bank<5?bank:base==48?7:base==56?5:6]);}for(unsigned k=0;k<AC_GLOBAL_PAGES;k++)ac_rect(236-AC_GLOBAL_PAGES*12+k*12,AC_LEGEND+4,8,6,k==bank?AC_ORANGE:AC_SLATE);}
