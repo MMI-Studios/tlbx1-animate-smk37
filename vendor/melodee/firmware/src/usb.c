@@ -141,6 +141,8 @@ static int midi_enqueue(uint32_t pkt, uint32_t source)
     return 1;
 }
 
+static volatile uint8_t mo_recover[16], mo_pending;
+static uint8_t usb_setup_failed;
 static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
 {
 #ifdef MIDI_OUTPUT_HOOK
@@ -150,6 +152,10 @@ static void midi_out_event(uint32_t pkt)            /* from the audio ISR */
         midi_out_q[mo_w % MQ] = pkt;
         RING_PUBLISH();
         mo_w++;
+    } else if (usb.config) {
+        /* Drain earlier events before releasing the affected channel. */
+        mo_recover[(pkt >> 8) & 15u] = 1;
+        mo_pending = 1;
     }
 }
 
@@ -294,14 +300,16 @@ static volatile uint32_t ud_sie_dead, ud_attaches;   /* TLBX diag: SIE judged de
 static void sie_wr(uint32_t r, uint32_t v)
 {
     uint32_t n = 20000;
-    if (!fm1_usb_sie_on())
+    if (!fm1_usb_sie_on()) {
+        usb_setup_failed = 1;
         return;
+    }
     fm1_usb_sie_wr_start(r, v);
     while (!fm1_usb_sie_done() && --n)
         ;
     if (n)
         usb.timeouts = 0;                               /* consecutive failures only */
-    else if (++usb.timeouts > 50u) {
+    else if ((usb_setup_failed = 1, ++usb.timeouts > 50u)) {
         UD_SIE_DEAD();
         usb.up = 0;                                     /* SIE dead (no clock?): stop polling it */
     }
@@ -398,7 +406,8 @@ static int ua_capture_active(void)
 }
 #endif
 
-static void ep0_service(void)
+/* Keep infrequent control requests out of the SRAM audio/MIDI polling loop. */
+static __attribute__((noinline)) void ep0_service(void)
 {
     static const uint8_t zero2[2];
     uint32_t csr, i;
@@ -772,10 +781,10 @@ static void ep1_tx(void)
 {
     uint32_t csr, n = 0;
 #if MELODEE_OTA
-    if (mo_w == mo_r && so_w == so_r)
+    if (!mo_pending && mo_w == mo_r && so_w == so_r)
         return;
 #else
-    if (mo_w == mo_r)
+    if (!mo_pending && mo_w == mo_r)
         return;
 #endif
     sie_wr(S_INDEX, MEP);
@@ -823,6 +832,21 @@ static void ep1_tx(void)
         n += 4u;
         RING_PUBLISH();
         mo_r++;
+    }
+    if (mo_pending && mo_r == mo_w && !n
+#if MELODEE_OTA
+        && !sx_busy && so_r == so_w
+#endif
+    ) {
+        mo_pending = 0;
+        for (unsigned ch=0;ch<16;ch++) if (mo_recover[ch]) {
+            if (n == 64u) { mo_pending=1; break; }
+            mo_recover[ch] = 0;
+            for (unsigned cc=64;cc<=123;cc+=59) {
+                ep1tx[n++]=11; ep1tx[n++]=0xb0u|ch;
+                ep1tx[n++]=cc; ep1tx[n++]=0;
+            }
+        }
     }
     if (!n)
         return;
@@ -931,7 +955,9 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
         sie_wr(S_FADDR, 0);
         usb.config = 0;
         usb.suspended = 0;
-        mo_r = mo_w;                                    /* nothing stale for the next host */
+        mo_r = mo_w;
+        mo_pending = 0;
+        for (unsigned ch=0;ch<16;ch++) mo_recover[ch]=0;
         usb.sx_on = 0;
 #ifdef FM6_RX
         fm6_rx_on = 0;
@@ -979,6 +1005,14 @@ static void usb_poll(void)                              /* TIMER5 ISR, 2 kHz */
 
 static void usb_start(void)                             /* boot, or main-loop retry while usb.up == 0 */
 {
+    usb.config = usb.suspended = usb.sx_on = 0;
+    mo_r = mo_w;
+    mo_pending = usb_setup_failed = 0;
+    for (unsigned ch=0;ch<16;ch++) mo_recover[ch]=0;
+#if MELODEE_OTA
+    so_r = so_w;
+    sx_collect = 0;
+#endif
 #if MELODEE_USB_AUDIO
     ua_reset();
     ua_rate_pending = 0;
@@ -996,7 +1030,7 @@ static void usb_start(void)                             /* boot, or main-loop re
     sie_wr(S_INTRRX1E, 0);
     sie_wr(S_INTRRX2E, 0);
     fm1_usb_ep_enable(0x1Fu);
-    usb.up = usb.timeouts < 3u;                         /* a dead SIE leaves USB off */
+    usb.up = !usb_setup_failed && !usb.timeouts;                         /* a dead SIE leaves USB off */
 #ifdef USB_DIAG
     if (usb.up)
         ud_attaches++;
