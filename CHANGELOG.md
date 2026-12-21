@@ -1,9 +1,14 @@
 # Changelog
 
-User-visible changes for the standalone Animate firmware for SMK-37 Pro.
-This consolidated history was established on 2026-12-09 from the implementation
-and project records. Entries remain unreleased rather than assigning unrecorded
+User-visible changes for the standalone Animate firmware for SMK-37 Pro. This consolidated history was established on 2026-12-09 from the implementation and project records. Entries remain unreleased rather than assigning unrecorded
 release dates. SMK-37_982 is the update identity, not a semantic release version.
+
+## [0.2.1] - 2026-12-19
+
+- Added a two-pass restore that checks the backup before writing, verifies each sector and commits bank ownership last. Retry an interrupted restore with the updated updater and matching firmware.
+- Protected legacy saves during setup. The updater now saves persistent audio with the running instrument’s patches and settings. Complete restores reproduce every audio slot. Older patch-only backups leave audio unchanged.
+- Improved USB MIDI recovery and updater port selection during reconnects.
+- Fixed G8 smoothing so bypass returns to unity gain.
 
 ## [0.2.0] - 2026-12-19
 

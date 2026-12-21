@@ -1,10 +1,20 @@
 # Animate 982 installation and build history
 
-## Reviewed package
+## Local bug-fix candidate
 
 These files match the application pinned in [package-review.json](../tools/package-review.json)
 and its offline `build/smk/package-report.json`. GitHub releases rename the portable
 update without changing its bytes.
+
+This candidate has not been tested on hardware. Complete backups include custom waves.
+Use the matching updater for restore.
+
+| File | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `animate-candidate.bin` | 525824 | `4672a326771a877c6a728f9b1d904e10f128974f21791e834f5cb40d7c485714` |
+| `animate-update.bin` | 627712 | `1f005668ed9bb286795729fc11f5a8976698336d1f9a33be010945552006f318` |
+
+## Previous builds
 
 BUILD 11 (2026-12-17) restores the core DSP memory layout and reduces
 sequencer work. The owner confirmed the optimizations passed manual
@@ -14,8 +24,6 @@ testing on the SMK-37 Pro on 2026-12-18.
 | --- | ---: | --- |
 | `animate-candidate.bin` | 513792 | `10ebec52e1de0d1071c33b393e95ef357bc5548b219837459951e91d31627669` |
 | `animate-update.bin` | 627712 | `6041d54afac82dd2f92f83dcd492d0a51710651538a12c4007cb3f578e443c07` |
-
-## Previous builds
 
 BUILD 10 (2026-12-17) adds Granulator and G8. The audio and storage checks
 passed locally. The owner reported unusable performance on the keyboard.
