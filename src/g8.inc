@@ -54,8 +54,9 @@ static __attribute__((section(".device_text"),noinline)) void g8_process(int32_t
  for(unsigned i=0;i<n;i++){
   g8_head=index&63;
   float target=g8[0]?g8[4+g8_head]*(1.f/15):1;
+  float previous=g8_gain;
   g8_gain+=(target-g8_gain)*alpha;
-  if(!g8[0]&&g8_gain>.9999f)g8_gain=1;
+  if(!g8[0]&&(g8_gain>.9999f||g8_gain==previous))g8_gain=1;
   if(left){
    out[i]=(int32_t)(out[i]*g8_gain);
    left[i]=(int32_t)(left[i]*g8_gain);

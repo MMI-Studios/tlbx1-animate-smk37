@@ -1,7 +1,7 @@
 {
   "product": "SMK-37_982",
-  "version": "Animate 0.2.0",
-  "bytes": 521296,
-  "sha256": "66200ae70ff54113b6e2588f48b22360e9b78b97608616b78031ad7e1b3ff3f2",
-  "loader_sha256": "7b52a370686e76e6b2d9d4314c97b7d77ce1fd3417e18c91ea37e753fc25f804"
+  "version": "Animate 0.2.1",
+  "bytes": 525824,
+  "sha256": "4672a326771a877c6a728f9b1d904e10f128974f21791e834f5cb40d7c485714",
+  "loader_sha256": "99a8839fd0f969e4f91ef002b80f93c582bbd3df44144d8d279399e6dd405a16"
 }

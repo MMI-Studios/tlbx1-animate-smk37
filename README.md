@@ -1,12 +1,14 @@
 # TLBX: Animate firmware
 
-![Static Badge](https://img.shields.io/badge/Version-0.2.0-orange)
+![Static Badge](https://img.shields.io/badge/Version-0.2.1-orange)
 
 ## Switching SMK instruments
 
 Use the Library Manager over USB MIDI to export and import individual keyboard user patches. Factory sounds remain read-only. Upload up to four single-cycle waves (256 signed 16-bit samples each). On hardware, turn K1 past the 289 built-in waves to select USER 1–4. Empty slots play the original register wave. A patch references its slot, so keep copies of the associated audio before switching firmware. The simulator uses the built-in wave bank.
 
-The seven instruments share one hardware bank. Back up each older instrument you want to keep while it is running, before the first switch. Confirming storage setup for a different instrument erases previous patches and settings. Compatible updates keep the active bank. Use the [updater](web/update.html) with one keyboard connected. If the port returns late, select **Finish storage setup** after restart. Restore a matching backup and power cycle to reload settings. Browser projects stay on the computer.
+All seven instruments share one hardware bank. Compatible updates preserve it. Before switching or migrating, use **Back up saved data** with the original firmware running. A `-complete-` file includes all persistent user audio for Animate, SynDRM, HexR or Tape-Deck. Other instruments save patches and settings only. Unsaved edits, live Tape-Deck recordings and browser projects are excluded. Confirming a switch erases previous banks, settings and user audio.
+
+Use the [updater](web/update.html) with one keyboard connected. After restart, use **Finish storage setup** if needed. Restore a matching backup with the updated browser and firmware. The updater checks the file and restores the bank, then restores and verifies audio in the original slots. Empty slots in a complete backup clear the corresponding overrides. Older patch-only files leave audio untouched. If interrupted, keep the file and retry the full restore. Restart to reload settings.
 
 ## GitHub firmware releases
 
